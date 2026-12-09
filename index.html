@@ -965,6 +965,12 @@
   </section>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
   <script>
 /*
 The MIT License
@@ -5576,10 +5582,20 @@ THE SOFTWARE.
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMappingExposure = 1.25;
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.physicallyCorrectLights = true;
       container.appendChild(renderer.domElement);
+
+      // Post-procesamiento con bloom
+      const composer = new THREE.EffectComposer(renderer);
+      const renderPass = new THREE.RenderPass(scene, camera);
+      composer.addPass(renderPass);
+      const bloomPass = new THREE.UnrealBloomPass(
+        new THREE.Vector2(window.innerWidth, window.innerHeight),
+        0.35, 0.4, 0.85
+      );
+      composer.addPass(bloomPass);
 
       // 1. HemisphereLight (cielo celeste + rebote tierra cálido)
       scene.add(new THREE.HemisphereLight(0xb4d7ed, 0x796b57, 0.75));
@@ -9175,7 +9191,7 @@ THE SOFTWARE.
             mesh.visible = mesh.boundingSphere.center.distanceToSquared(camera.position) < range && gardenFrustum.intersectsSphere(mesh.boundingSphere);
           });
         }
-        renderer.render(currentHive ? currentHive.room : scene, camera);
+        composer.render();
         const renderCost = performance.now() - now;
         avgRenderCost += (renderCost - avgRenderCost) * 0.12;
       }
@@ -9552,6 +9568,7 @@ THE SOFTWARE.
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
+        composer.setSize(window.innerWidth, window.innerHeight);
         resizeRenderBuffer();
       });
 
