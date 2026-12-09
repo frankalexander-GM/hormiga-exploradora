@@ -5569,25 +5569,26 @@ THE SOFTWARE.
       // --- RENDERER PIXAR/NINTENDO + ILUMINACIÓN DE 3 PUNTOS ---
       const container = document.getElementById('game-container');
       const scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(0xc4ddc3, 0.010);
+      scene.fog = new THREE.FogExp2(0xc4ddc3, 0.008);
 
       const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 320);
-      const renderer = new THREE.WebGLRenderer({ antialias: !window.matchMedia('(pointer: coarse)').matches, powerPreference: 'high-performance' });
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 0.92;
+      renderer.toneMappingExposure = 1.15;
       renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.physicallyCorrectLights = true;
       container.appendChild(renderer.domElement);
 
       // 1. HemisphereLight (cielo celeste + rebote tierra cálido)
-      scene.add(new THREE.HemisphereLight(0xb4d7ed, 0x796b57, 0.62));
+      scene.add(new THREE.HemisphereLight(0xb4d7ed, 0x796b57, 0.75));
 
       // 2. Luz ambiental suave
-      scene.add(new THREE.AmbientLight(0xffeed3, 0.15));
+      scene.add(new THREE.AmbientLight(0xffeed3, 0.25));
 
       // 3. DirectionalLight principal (Sol con sombras suaves 2048x2048 siguiendo al jugador)
-      const sunLight = new THREE.DirectionalLight(0xffdfa4, 1.53);
+      const sunLight = new THREE.DirectionalLight(0xffdfa4, 1.8);
       sunLight.castShadow = true;
       sunLight.shadow.mapSize.set(2048, 2048);
       sunLight.shadow.camera.near = 5;
@@ -5602,9 +5603,14 @@ THE SOFTWARE.
       scene.add(sunLight.target);
 
       // Luz de contra/relleno estilizada (Rim Light)
-      const rimLight = new THREE.DirectionalLight(0xb5e2ff, 0.38);
+      const rimLight = new THREE.DirectionalLight(0xb5e2ff, 0.55);
       rimLight.position.set(-40, 25, -45);
       scene.add(rimLight);
+
+      // Luz de relleno calida desde el lado opuesto al sol
+      const fillLight = new THREE.DirectionalLight(0xffe4b5, 0.4);
+      fillLight.position.set(30, 15, 40);
+      scene.add(fillLight);
 
       const graphicsProfiles = [
         { key: 'low', label: 'Baja', ratio: 0.72, pixels: 420000, shadow: 0, grass: 4, wind: false, fps: 30, plants: 43, clouds: 0 },
@@ -5873,78 +5879,115 @@ THE SOFTWARE.
       // --- TEXTURAS PROCEDURALES EN CANVAS ---
       function makeGrassTerrainTexture() {
         const c = document.createElement('canvas');
-        c.width = 512;
-        c.height = 512;
+        c.width = 1024;
+        c.height = 1024;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#527337';
-        ctx.fillRect(0, 0, 512, 512);
-        for (let i = 0; i < 3200; i++) {
-          ctx.fillStyle = Math.random() > 0.5 ? '#489e33' : '#6dc752';
-          const x = Math.random() * 512;
-          const y = Math.random() * 512;
-          ctx.globalAlpha = 0.2 + visualRandom() * 0.27;
+        ctx.fillStyle = '#4a6b30';
+        ctx.fillRect(0, 0, 1024, 1024);
+        
+        for (let i = 0; i < 8000; i++) {
+          const colors = ['#3d8a2a', '#5cb845', '#6dc752', '#489e33', '#7ad45e', '#3a7520'];
+          ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+          const x = Math.random() * 1024;
+          const y = Math.random() * 1024;
+          ctx.globalAlpha = 0.15 + Math.random() * 0.35;
           ctx.beginPath();
-          ctx.ellipse(x, y, 1 + visualRandom() * 3.8, 0.7 + visualRandom() * 1.8, visualRandom() * Math.PI, 0, Math.PI * 2);
+          ctx.ellipse(x, y, 1 + Math.random() * 4.5, 0.8 + Math.random() * 2.2, Math.random() * Math.PI, 0, Math.PI * 2);
           ctx.fill();
         }
+        
         ctx.globalAlpha = 1;
-        for (let i = 0; i < 95; i++) {
-          const x = visualRandom() * 512;
-          const y = visualRandom() * 512;
-          const radius = 5 + visualRandom() * 17;
+        for (let i = 0; i < 150; i++) {
+          const x = Math.random() * 1024;
+          const y = Math.random() * 1024;
+          const radius = 8 + Math.random() * 25;
           const patch = ctx.createRadialGradient(x, y, 0, x, y, radius);
-          patch.addColorStop(0, i % 3 ? '#b3b65b62' : '#354d3290');
+          patch.addColorStop(0, i % 3 ? '#b3b65b50' : '#354d3280');
           patch.addColorStop(1, 'transparent');
           ctx.fillStyle = patch;
           ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
         }
-        // Claro de tierra cálido alrededor del hormiguero
-        const grad = ctx.createRadialGradient(256, 263, 7, 256, 263, 49);
-        grad.addColorStop(0, 'rgba(139, 102, 56, 0.98)');
-        grad.addColorStop(0.48, 'rgba(143, 115, 68, 0.79)');
-        grad.addColorStop(1, 'rgba(86, 179, 64, 0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 512, 512);
+        
+        for (let i = 0; i < 2000; i++) {
+          ctx.fillStyle = `rgba(${60 + Math.random() * 40}, ${90 + Math.random() * 50}, ${30 + Math.random() * 30}, ${0.1 + Math.random() * 0.2})`;
+          const x = Math.random() * 1024;
+          const y = Math.random() * 1024;
+          ctx.fillRect(x, y, 1 + Math.random() * 2, 1 + Math.random() * 2);
+        }
+        
         const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(12, 12);
         tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 8;
         return tex;
       }
 
       function makeLeafTexture() {
         const c = document.createElement('canvas');
-        c.width = 128;
-        c.height = 128;
+        c.width = 256;
+        c.height = 256;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#47a83b';
-        ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = '#3d8a2a';
+        ctx.fillRect(0, 0, 256, 256);
+        
+        for (let i = 0; i < 500; i++) {
+          const colors = ['#47a83b', '#5cb845', '#6dc752', '#3a7520', '#7ad45e'];
+          ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+          ctx.globalAlpha = 0.3 + Math.random() * 0.4;
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          ctx.beginPath();
+          ctx.ellipse(x, y, 2 + Math.random() * 6, 1 + Math.random() * 3, Math.random() * Math.PI, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        
+        ctx.globalAlpha = 1;
         ctx.strokeStyle = '#6ad156';
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(64, 0);
-        ctx.lineTo(64, 128);
-        for (let y = 16; y < 120; y += 22) {
-          ctx.moveTo(64, y); ctx.lineTo(18, y - 16);
-          ctx.moveTo(64, y); ctx.lineTo(110, y - 16);
+        ctx.moveTo(128, 0);
+        ctx.lineTo(128, 256);
+        for (let y = 20; y < 240; y += 30) {
+          ctx.moveTo(128, y); ctx.lineTo(40, y - 20);
+          ctx.moveTo(128, y); ctx.lineTo(216, y - 20);
         }
         ctx.stroke();
+        
         const tex = new THREE.CanvasTexture(c);
         tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 4;
         return tex;
       }
 
       function makeWoodTexture() {
         const c = document.createElement('canvas');
-        c.width = 128;
-        c.height = 128;
+        c.width = 256;
+        c.height = 256;
         const ctx = c.getContext('2d');
         ctx.fillStyle = '#6e4325';
-        ctx.fillRect(0, 0, 128, 128);
-        for (let i = 0; i < 40; i++) {
-          ctx.fillStyle = i % 2 === 0 ? '#59341b' : '#7d4f2e';
-          ctx.fillRect(i * 4, 0, 2, 128);
+        ctx.fillRect(0, 0, 256, 256);
+        
+        for (let i = 0; i < 80; i++) {
+          const colors = ['#59341b', '#7d4f2e', '#8b5a35', '#4a2a15'];
+          ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+          ctx.globalAlpha = 0.3 + Math.random() * 0.4;
+          const x = Math.random() * 256;
+          const width = 1 + Math.random() * 3;
+          ctx.fillRect(x, 0, width, 256);
         }
+        
+        for (let i = 0; i < 300; i++) {
+          ctx.fillStyle = `rgba(${80 + Math.random() * 40}, ${50 + Math.random() * 30}, ${20 + Math.random() * 20}, ${0.2 + Math.random() * 0.3})`;
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          ctx.fillRect(x, y, 1 + Math.random() * 2, 1 + Math.random() * 2);
+        }
+        
         const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
         tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 4;
         return tex;
       }
 
@@ -6030,7 +6073,12 @@ THE SOFTWARE.
 
       const ground = new THREE.Mesh(
         new THREE.PlaneGeometry(280, 280),
-        new THREE.MeshStandardMaterial({ map: makeGrassTerrainTexture(), roughness: 0.92 })
+        new THREE.MeshStandardMaterial({ 
+          map: makeGrassTerrainTexture(), 
+          roughness: 0.85,
+          metalness: 0.02,
+          normalScale: new THREE.Vector2(0.5, 0.5)
+        })
       );
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
@@ -6233,8 +6281,8 @@ THE SOFTWARE.
 
 
       // Árboles: modelos 3D GLB o fallback procedural
-      const trunkMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.88 });
-      const canopyMat = new THREE.MeshStandardMaterial({ map: leafTex, roughness: 0.72 });
+      const trunkMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.8, metalness: 0.05 });
+      const canopyMat = new THREE.MeshStandardMaterial({ map: leafTex, roughness: 0.65, metalness: 0.03 });
       let treeSpawnCounter = 0;
       function spawnTree(x, z, scale) {
         const tree = new THREE.Group();
@@ -6284,20 +6332,6 @@ THE SOFTWARE.
         [65, -65, 3.0], [-55, -15, 2.4], [30, -35, 2.2], [-25, 30, 2.9]
       ].forEach(([tx, tz, sc]) => spawnTree(tx, tz, sc));
 
-      // Montañas lejanas
-      const hillMat = new THREE.MeshStandardMaterial({ color: 0x4b9444, roughness: 0.95 });
-      for (let i = 0; i < 24; i++) {
-        const ang = (i / 24) * Math.PI * 2;
-        const dist = 122 + Math.random() * 14;
-        const h = 16 + Math.random() * 16;
-        const hillWidth = 18 + Math.random() * 10;
-        const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), hillMat);
-        hill.scale.set(hillWidth * 1.38, h * 0.66, hillWidth * 0.93);
-        hill.position.set(Math.cos(ang) * dist, -h * 0.18, Math.sin(ang) * dist);
-        hill.rotation.y = ang * 1.4;
-        worldGroup.add(hill);
-      }
-
       // Hongos, Flores (para mariposas/abejas) y Césped que se mece con el viento
       const stemMat = new THREE.MeshStandardMaterial({ color: 0xf7ebd2, roughness: 0.8 });
       const capMat = new THREE.MeshStandardMaterial({ color: 0xc64035, roughness: 0.48 });
@@ -6328,10 +6362,10 @@ THE SOFTWARE.
 
       const flowerLocations = [];
       const leafBladeMat = new THREE.MeshStandardMaterial({ map: leafTex, roughness: 0.65 });
-      const flowerCenterMat = new THREE.MeshStandardMaterial({ color: 0xffbe37, roughness: 0.84 });
-      const flowerPetalGeo = new THREE.SphereGeometry(0.48, 9, 6);
-      const petalMaterials = [0xf46690, 0xffce6b, 0xa889ec, 0xfff2d7].map((color) =>
-        new THREE.MeshStandardMaterial({ color, roughness: 0.61 }));
+      const flowerCenterMat = new THREE.MeshStandardMaterial({ color: 0xffbe37, roughness: 0.7, metalness: 0.1 });
+      const flowerPetalGeo = new THREE.SphereGeometry(0.48, 10, 8);
+      const petalMaterials = [0xf46690, 0xffce6b, 0xa889ec, 0xfff2d7, 0xff8fab, 0xffd700].map((color) =>
+        new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.05 }));
       // Cinta curva con nervadura central y un degradado de color hacia la punta.
       const bladeGeo = new THREE.BufferGeometry();
       const bladePositions = [], bladeColors = [], bladeIndices = [];
@@ -6355,7 +6389,7 @@ THE SOFTWARE.
       bladeGeo.setAttribute('color', new THREE.Float32BufferAttribute(bladeColors, 3));
       bladeGeo.setIndex(bladeIndices);
       bladeGeo.computeVertexNormals();
-      const grassMat = new THREE.MeshStandardMaterial({ color: 0xe3edc8, side: THREE.DoubleSide, vertexColors: true, roughness: 0.9 });
+      const grassMat = new THREE.MeshStandardMaterial({ color: 0xe3edc8, side: THREE.DoubleSide, vertexColors: true, roughness: 0.75, metalness: 0.02 });
       const meadowMat = grassMat.clone();
       meadowMat.onBeforeCompile = (shader) => {
         shader.uniforms.visualTime = visualTime;
@@ -6365,7 +6399,7 @@ THE SOFTWARE.
           float phase = dot(instanceMatrix[3].xz, vec2(0.23, 0.15));
           transformed.z += sin(visualTime * 1.9 + phase) * position.y * position.y * 0.23 * windStrength;`);
       };
-      for (let i = 0; i < 26; i++) {
+      for (let i = 0; i < 45; i++) {
         const ang = Math.random() * Math.PI * 2;
         const d = 14 + Math.random() * 68;
         const fx = Math.cos(ang) * d;
@@ -6421,7 +6455,7 @@ THE SOFTWARE.
         swayingPlants.push({ obj: cluster, phase: Math.random() * 6, amp: 0.05 });
       }
 
-      const rockMat = new THREE.MeshStandardMaterial({ color: 0x7d7a74, roughness: 0.9 });
+      const rockMat = new THREE.MeshStandardMaterial({ color: 0x7d7a74, roughness: 0.75, metalness: 0.15 });
       [
         { x: -14, z: -2, r: 1.8 }, { x: 15, z: -6, r: 2.1 },
         { x: 30, z: 18, r: 2.5 }, { x: -32, z: 26, r: 2.4 }
@@ -6471,11 +6505,11 @@ THE SOFTWARE.
         }
       }
 
-      const bushMat = new THREE.MeshStandardMaterial({ color: 0x2a6e1e, roughness: 0.85 });
-      const bushLightMat = new THREE.MeshStandardMaterial({ color: 0x4a9e38, roughness: 0.82 });
-      const cloverMat = new THREE.MeshStandardMaterial({ color: 0x3a8828, roughness: 0.8 });
-      const twigMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.95 });
-      const mossMat = new THREE.MeshStandardMaterial({ color: 0x4a7a2a, roughness: 0.92 });
+      const bushMat = new THREE.MeshStandardMaterial({ color: 0x2a6e1e, roughness: 0.75, metalness: 0.05 });
+      const bushLightMat = new THREE.MeshStandardMaterial({ color: 0x4a9e38, roughness: 0.7, metalness: 0.05 });
+      const cloverMat = new THREE.MeshStandardMaterial({ color: 0x3a8828, roughness: 0.7, metalness: 0.03 });
+      const twigMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.9, metalness: 0.02 });
+      const mossMat = new THREE.MeshStandardMaterial({ color: 0x4a7a2a, roughness: 0.85, metalness: 0.02 });
 
       for (let i = 0; i < 20; i++) {
         const ang = Math.random() * Math.PI * 2;
