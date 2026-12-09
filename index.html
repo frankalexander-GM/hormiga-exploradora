@@ -6361,23 +6361,27 @@ THE SOFTWARE.
       });
 
       const flowerLocations = [];
-      const leafBladeMat = new THREE.MeshStandardMaterial({ map: leafTex, roughness: 0.65 });
-      const flowerCenterMat = new THREE.MeshStandardMaterial({ color: 0xffbe37, roughness: 0.7, metalness: 0.1 });
-      const flowerPetalGeo = new THREE.SphereGeometry(0.48, 10, 8);
-      const petalMaterials = [0xf46690, 0xffce6b, 0xa889ec, 0xfff2d7, 0xff8fab, 0xffd700].map((color) =>
-        new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.05 }));
+      const leafBladeMat = new THREE.MeshStandardMaterial({ map: leafTex, roughness: 0.6, metalness: 0.03 });
+      const flowerCenterMat = new THREE.MeshStandardMaterial({ color: 0xffbe37, roughness: 0.6, metalness: 0.15 });
+      const flowerPetalGeo = new THREE.SphereGeometry(0.48, 12, 10);
+      const petalMaterials = [0xf46690, 0xffce6b, 0xa889ec, 0xfff2d7, 0xff8fab, 0xffd700, 0xff6b8a, 0x9b59b6].map((color) =>
+        new THREE.MeshStandardMaterial({ color, roughness: 0.4, metalness: 0.08 }));
       // Cinta curva con nervadura central y un degradado de color hacia la punta.
       const bladeGeo = new THREE.BufferGeometry();
       const bladePositions = [], bladeColors = [], bladeIndices = [];
-      const bladeBase = new THREE.Color(0x43683a).convertSRGBToLinear();
-      const bladeTip = new THREE.Color(0xd7e793).convertSRGBToLinear();
+      const bladeBase = new THREE.Color(0x3a6b2a).convertSRGBToLinear();
+      const bladeMid = new THREE.Color(0x5a9a3a).convertSRGBToLinear();
+      const bladeTip = new THREE.Color(0x8ec44a).convertSRGBToLinear();
       const bladeColor = new THREE.Color();
-      for (let row = 0; row <= 5; row++) {
-        const t = row / 5;
-        const width = 0.33 * (1 - 0.93 * t) * (0.68 + 0.35 * Math.sin(t * Math.PI));
+      for (let row = 0; row <= 8; row++) {
+        const t = row / 8;
+        const width = 0.28 * (1 - 0.88 * t) * (0.72 + 0.30 * Math.sin(t * Math.PI));
+        const curve = t * t * 0.45;
         for (let side = -1; side <= 1; side++) {
-          bladePositions.push(width * side, t - 0.2 * t ** 4, t * t * 0.52 - Math.abs(side) * width * 0.25);
-          bladeColor.copy(bladeBase).lerp(bladeTip, t ** 0.65).multiplyScalar(side === 0 ? 1 : 0.77 + side * 0.06);
+          bladePositions.push(width * side, t - 0.15 * t ** 3, curve - Math.abs(side) * width * 0.22);
+          if (t < 0.3) bladeColor.copy(bladeBase).lerp(bladeMid, t / 0.3);
+          else bladeColor.copy(bladeMid).lerp(bladeTip, (t - 0.3) / 0.7);
+          bladeColor.multiplyScalar(side === 0 ? 1.0 : 0.82 + side * 0.04);
           bladeColors.push(bladeColor.r, bladeColor.g, bladeColor.b);
         }
         if (row > 0) {
@@ -6389,7 +6393,7 @@ THE SOFTWARE.
       bladeGeo.setAttribute('color', new THREE.Float32BufferAttribute(bladeColors, 3));
       bladeGeo.setIndex(bladeIndices);
       bladeGeo.computeVertexNormals();
-      const grassMat = new THREE.MeshStandardMaterial({ color: 0xe3edc8, side: THREE.DoubleSide, vertexColors: true, roughness: 0.75, metalness: 0.02 });
+      const grassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, vertexColors: true, roughness: 0.65, metalness: 0.03 });
       const meadowMat = grassMat.clone();
       meadowMat.onBeforeCompile = (shader) => {
         shader.uniforms.visualTime = visualTime;
@@ -6397,7 +6401,10 @@ THE SOFTWARE.
         shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
           uniform float visualTime, windStrength;`).replace('#include <begin_vertex>', `#include <begin_vertex>
           float phase = dot(instanceMatrix[3].xz, vec2(0.23, 0.15));
-          transformed.z += sin(visualTime * 1.9 + phase) * position.y * position.y * 0.23 * windStrength;`);
+          float wind = sin(visualTime * 1.9 + phase) * position.y * position.y * 0.20 * windStrength;
+          float gust = sin(visualTime * 0.7 + phase * 2.3) * 0.3;
+          transformed.z += wind * (1.0 + gust);
+          transformed.x += wind * 0.3 * gust;`);
       };
       for (let i = 0; i < 45; i++) {
         const ang = Math.random() * Math.PI * 2;
@@ -6405,18 +6412,20 @@ THE SOFTWARE.
         const fx = Math.cos(ang) * d;
         const fz = Math.sin(ang) * d;
         const flower = new THREE.Group();
-        const fStem = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 3.2, 6), leafBladeMat);
-        fStem.position.y = 1.6; fStem.castShadow = true;
-        const center = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 8), flowerCenterMat);
-        center.position.y = 3.2;
-        center.scale.y = 0.58;
+        const stemH = 2.8 + Math.random() * 1.2;
+        const fStem = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.14, stemH, 8), leafBladeMat);
+        fStem.position.y = stemH / 2; fStem.castShadow = true;
+        const center = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 10), flowerCenterMat);
+        center.position.y = stemH + 0.1;
+        center.scale.y = 0.5;
         const pMat = petalMaterials[i % petalMaterials.length];
-        for (let p = 0; p < 5; p++) {
-          const pa = (p / 5) * Math.PI * 2;
+        const numPetals = 5 + (i % 3);
+        for (let p = 0; p < numPetals; p++) {
+          const pa = (p / numPetals) * Math.PI * 2;
           const petal = new THREE.Mesh(flowerPetalGeo, pMat);
-          petal.scale.set(0.92, 0.36, 1.65);
-          petal.rotation.set(0.20, Math.PI / 2 - pa, 0, 'YXZ');
-          petal.position.set(Math.cos(pa) * 0.76, 3.21, Math.sin(pa) * 0.76);
+          petal.scale.set(0.85, 0.30, 1.5);
+          petal.rotation.set(0.15, Math.PI / 2 - pa, 0, 'YXZ');
+          petal.position.set(Math.cos(pa) * 0.65, stemH + 0.12, Math.sin(pa) * 0.65);
           flower.add(petal);
         }
         flower.add(fStem, center);
@@ -6505,9 +6514,9 @@ THE SOFTWARE.
         }
       }
 
-      const cloverMat = new THREE.MeshStandardMaterial({ color: 0x3a8828, roughness: 0.7, metalness: 0.03 });
-      const twigMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.9, metalness: 0.02 });
-      const mossMat = new THREE.MeshStandardMaterial({ color: 0x4a7a2a, roughness: 0.85, metalness: 0.02 });
+      const cloverMat = new THREE.MeshStandardMaterial({ color: 0x3a8828, roughness: 0.6, metalness: 0.05 });
+      const twigMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.85, metalness: 0.05 });
+      const mossMat = new THREE.MeshStandardMaterial({ color: 0x4a7a2a, roughness: 0.8, metalness: 0.03 });
 
       for (let i = 0; i < 25; i++) {
         const ang = Math.random() * Math.PI * 2;
