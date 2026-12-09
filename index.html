@@ -7304,51 +7304,14 @@ THE SOFTWARE.
       // --- PELIGROS DINÁMICOS DEL JARDÍN ---
       const hazardsGroup = new THREE.Group();
       scene.add(hazardsGroup);
-      // Escarabajo Rinoceronte - diseño detallado
+      // Escarabajo Rinoceronte
       const beetle = new THREE.Group();
-      const bShellMat = new THREE.MeshStandardMaterial({ 
-        color: 0x481a6e, 
-        roughness: 0.15, 
-        metalness: 0.5,
-        emissive: 0x1a0a2e,
-        emissiveIntensity: 0.1
-      });
-      const bShell = new THREE.Mesh(new THREE.SphereGeometry(1.25, 24, 18), bShellMat);
-      bShell.scale.set(1, 0.65, 1.3); 
-      bShell.position.y = 0.9; 
-      bShell.castShadow = true;
-      
-      // Brillo en el caparazón
-      const bShellHighlight = new THREE.Mesh(
-        new THREE.SphereGeometry(1.26, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.3),
-        new THREE.MeshStandardMaterial({ 
-          color: 0x6a3a8e, 
-          roughness: 0.1, 
-          metalness: 0.6,
-          transparent: true,
-          opacity: 0.5
-        })
-      );
-      bShellHighlight.scale.set(1, 0.65, 1.3);
-      bShellHighlight.position.y = 0.9;
-      beetle.add(bShellHighlight);
-      
-      const blackGlossMat = new THREE.MeshStandardMaterial({ 
-        color: 0x0a0a0a, 
-        roughness: 0.1, 
-        metalness: 0.7 
-      });
-      const bHead = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 14), blackGlossMat);
+      const bShell = new THREE.Mesh(new THREE.SphereGeometry(1.25, 14, 12), new THREE.MeshStandardMaterial({ color: 0x481a6e, roughness: 0.18, metalness: 0.4 }));
+      bShell.scale.set(1, 0.65, 1.3); bShell.position.y = 0.9; bShell.castShadow = true;
+      const bHead = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 10), blackGlossMat);
       bHead.position.set(0, 0.75, 1.45);
-      
-      // Cuerno principal curvado
-      const hornCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 1.0, 1.8),
-        new THREE.Vector3(0, 1.3, 2.0),
-        new THREE.Vector3(0, 1.5, 2.1),
-        new THREE.Vector3(0, 1.6, 2.05)
-      ]);
-      const bHorn = new THREE.Mesh(new THREE.TubeGeometry(hornCurve, 8, 0.1, 8, false), blackGlossMat);
+      const bHorn = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.9, 8), blackGlossMat);
+      bHorn.rotation.x = 0.85; bHorn.position.set(0, 1.15, 2.05);
       beetle.add(bShell, bHead, bHorn);
       placeModel('beetle', beetle, { width: 4.15, clip: 'walk' });
       hazardsGroup.add(beetle);
@@ -7359,173 +7322,61 @@ THE SOFTWARE.
       ];
       let beetleIdx = 0;
 
-      // Araña Patrullera - diseño detallado y suave
+      // Araña Patrullera (custodia la zona este/zapato)
       const spider = new THREE.Group();
-      
-      // Material principal con textura de pelo
-      const spiderBodyCanvas = document.createElement('canvas');
-      spiderBodyCanvas.width = 256;
-      spiderBodyCanvas.height = 256;
-      const sCtx = spiderBodyCanvas.getContext('2d');
-      const sGrad = sCtx.createRadialGradient(128, 128, 20, 128, 128, 128);
-      sGrad.addColorStop(0, '#2a1520');
-      sGrad.addColorStop(0.7, '#1a0a15');
-      sGrad.addColorStop(1, '#0a0510');
-      sCtx.fillStyle = sGrad;
-      sCtx.fillRect(0, 0, 256, 256);
-      // Añadir textura de pelo
-      for (let i = 0; i < 500; i++) {
-        sCtx.strokeStyle = `rgba(${40 + Math.random() * 30}, ${20 + Math.random() * 20}, ${30 + Math.random() * 30}, 0.3)`;
-        sCtx.lineWidth = 0.5;
-        sCtx.beginPath();
-        const x = Math.random() * 256;
-        const y = Math.random() * 256;
-        sCtx.moveTo(x, y);
-        sCtx.lineTo(x + (Math.random() - 0.5) * 8, y + (Math.random() - 0.5) * 8);
-        sCtx.stroke();
-      }
-      const spiderTexture = new THREE.CanvasTexture(spiderBodyCanvas);
-      
-      const sMat = new THREE.MeshStandardMaterial({ 
-        map: spiderTexture,
-        color: 0x1a0a15,
-        roughness: 0.6,
-        metalness: 0.2,
-        bumpScale: 0.02
-      });
-      
-      // Abdomen más grande y detallado
-      const sAb = new THREE.Mesh(new THREE.SphereGeometry(2.8, 32, 24), sMat);
-      sAb.position.set(0, 2.6, -2.2);
-      sAb.castShadow = true;
+      const sMat = new THREE.MeshStandardMaterial({ color: 0x0a0510, roughness: 0.25, metalness: 0.35 });
+      const sAb = new THREE.Mesh(new THREE.SphereGeometry(2.8, 16, 14), sMat);
+      sAb.position.set(0, 2.6, -2.2); sAb.castShadow = true;
       sAb.scale.set(1.1, 0.9, 1.3);
+      const sHead = new THREE.Mesh(new THREE.SphereGeometry(1.8, 14, 14), sMat);
+      sHead.position.set(0, 2.3, 1.4); sHead.castShadow = true;
       
-      // Patrón en el abdomen
-      const patternMat = new THREE.MeshStandardMaterial({ 
-        color: 0x8b0000, 
-        roughness: 0.4,
-        metalness: 0.3,
-        emissive: 0x330000,
-        emissiveIntensity: 0.2
-      });
-      const pattern = new THREE.Mesh(new THREE.SphereGeometry(2.85, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.4), patternMat);
-      pattern.position.copy(sAb.position);
-      pattern.scale.copy(sAb.scale);
-      spider.add(pattern);
+      const sEyeMat = new THREE.MeshBasicMaterial({ color: 0xff0033 });
+      const sEyeGlow = new THREE.MeshBasicMaterial({ color: 0xff3366, transparent: true, opacity: 0.7 });
       
-      // Cefalotórax (cabeza-tórax)
-      const sHead = new THREE.Mesh(new THREE.SphereGeometry(1.8, 28, 20), sMat);
-      sHead.position.set(0, 2.3, 1.4);
-      sHead.castShadow = true;
-      sHead.scale.set(1.1, 0.85, 1.15);
-      
-      // Ojos principales grandes y brillantes
-      const sEyeMat = new THREE.MeshStandardMaterial({ 
-        color: 0xff0033,
-        roughness: 0.1,
-        metalness: 0.8,
-        emissive: 0xff0033,
-        emissiveIntensity: 0.6
-      });
-      const sEyeGlow = new THREE.MeshBasicMaterial({ 
-        color: 0xff3366, 
-        transparent: true, 
-        opacity: 0.4 
-      });
-      
-      // Ojos principales (2 grandes al frente)
-      [[-0.5, 2.7, 2.9, 0.45], [0.5, 2.7, 2.9, 0.45]].forEach(([x, y, z, r]) => {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 16), sEyeMat);
+      const eyePositions = [
+        [0.65, 2.8, 2.9, 0.35], [0.65, 2.8, 2.9, 0.35],
+        [-0.65, 2.8, 2.9, 0.35], [-0.65, 2.8, 2.9, 0.35],
+        [0.4, 3.1, 2.7, 0.25], [-0.4, 3.1, 2.7, 0.25],
+        [0.85, 2.5, 2.6, 0.22], [-0.85, 2.5, 2.6, 0.22],
+        [0.2, 2.6, 3.0, 0.18], [-0.2, 2.6, 3.0, 0.18]
+      ];
+      eyePositions.forEach(([x, y, z, r]) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 8), sEyeMat);
         eye.position.set(x, y, z);
         spider.add(eye);
-        const glow = new THREE.Mesh(new THREE.SphereGeometry(r * 1.8, 12, 12), sEyeGlow);
+        const glow = new THREE.Mesh(new THREE.SphereGeometry(r * 1.5, 8, 8), sEyeGlow);
         glow.position.set(x, y, z);
         spider.add(glow);
       });
       
-      // Ojos secundarios (6 más pequeños)
-      const sEyeSmallMat = new THREE.MeshStandardMaterial({ 
-        color: 0xcc0022,
-        roughness: 0.2,
-        metalness: 0.7,
-        emissive: 0xcc0022,
-        emissiveIntensity: 0.4
-      });
-      [[-0.9, 2.9, 2.6, 0.28], [0.9, 2.9, 2.6, 0.28],
-       [-1.1, 2.5, 2.4, 0.24], [1.1, 2.5, 2.4, 0.24],
-       [-0.3, 2.5, 3.0, 0.22], [0.3, 2.5, 3.0, 0.22]].forEach(([x, y, z, r]) => {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 12), sEyeSmallMat);
-        eye.position.set(x, y, z);
-        spider.add(eye);
-      });
-      
-      // Colmillos curvados
-      const fangMat = new THREE.MeshStandardMaterial({ 
-        color: 0x1a0a0a, 
-        roughness: 0.2, 
-        metalness: 0.6 
-      });
+      const fangMat = new THREE.MeshStandardMaterial({ color: 0x1a0a0a, roughness: 0.3, metalness: 0.5 });
       [-1, 1].forEach(side => {
-        const fangCurve = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(side * 0.4, 2.0, 2.7),
-          new THREE.Vector3(side * 0.5, 1.7, 2.9),
-          new THREE.Vector3(side * 0.45, 1.5, 3.0),
-          new THREE.Vector3(side * 0.3, 1.4, 2.95)
-        ]);
-        const fang = new THREE.Mesh(new THREE.TubeGeometry(fangCurve, 8, 0.12, 8, false), fangMat);
+        const fang = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.8, 8), fangMat);
+        fang.position.set(side * 0.5, 1.8, 2.8);
+        fang.rotation.x = Math.PI;
+        fang.rotation.z = side * 0.2;
         spider.add(fang);
       });
       
       spider.add(sAb, sHead);
-      
-      // Patas articuladas con 3 segmentos cada una
       const spiderLegs = [];
       [-1, 1].forEach((side) => {
         for (let l = 0; l < 4; l++) {
           const legGroup = new THREE.Group();
+          const upperLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 3.5, 8), sMat);
+          upperLeg.position.set(0, 0, 0);
+          upperLeg.rotation.z = side * 0.6;
+          upperLeg.rotation.x = (l - 1.5) * 0.15;
+          legGroup.add(upperLeg);
           
-          // Coxo (base)
-          const coxa = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 10), sMat);
-          coxa.position.set(0, 0, 0);
-          legGroup.add(coxa);
+          const lowerLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.08, 3.0, 8), sMat);
+          lowerLeg.position.set(side * 1.8, -1.2, 0);
+          lowerLeg.rotation.z = side * 1.2;
+          lowerLeg.rotation.x = (l - 1.5) * 0.2;
+          legGroup.add(lowerLeg);
           
-          // Fémur (segmento superior largo)
-          const femurCurve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(0, 0, 0),
-            new THREE.Vector3(side * 1.2, 0.8, 0),
-            new THREE.Vector3(side * 2.5, 1.2, 0),
-            new THREE.Vector3(side * 3.5, 0.8, 0)
-          ]);
-          const femur = new THREE.Mesh(new THREE.TubeGeometry(femurCurve, 12, 0.18, 8, false), sMat);
-          femur.castShadow = true;
-          legGroup.add(femur);
-          
-          // Rodilla
-          const knee = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), sMat);
-          knee.position.set(side * 3.5, 0.8, 0);
-          legGroup.add(knee);
-          
-          // Tibia (segmento inferior)
-          const tibiaCurve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(side * 3.5, 0.8, 0),
-            new THREE.Vector3(side * 4.2, -0.5, 0),
-            new THREE.Vector3(side * 4.5, -1.8, 0),
-            new THREE.Vector3(side * 4.3, -2.8, 0)
-          ]);
-          const tibia = new THREE.Mesh(new THREE.TubeGeometry(tibiaCurve, 12, 0.14, 8, false), sMat);
-          tibia.castShadow = true;
-          legGroup.add(tibia);
-          
-          // Tarso (pie con garras)
-          const tarsus = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.4, 6), sMat);
-          tarsus.position.set(side * 4.3, -3.0, 0);
-          tarsus.rotation.z = side * 0.3;
-          legGroup.add(tarsus);
-          
-          // Posicionar la pata
-          const legAngle = (l - 1.5) * 0.5;
-          legGroup.position.set(0, 2.2, legAngle * 1.2);
-          legGroup.rotation.x = legAngle * 0.3;
+          legGroup.position.set(side * 2.2, 2.1, (l - 1.5) * 1.1);
           legGroup.userData = { phase: l * 1.2 };
           spider.add(legGroup);
           spiderLegs.push(legGroup);
@@ -7766,200 +7617,12 @@ THE SOFTWARE.
           body.userData.jawR = jawR;
           body.userData.headGroup = headGroup;
         } else {
-          // Diseño detallado para cada tipo de enemigo
-          const bodyMat = new THREE.MeshStandardMaterial({ 
-            color: spec.bodyColor, 
-            roughness: 0.5,
-            metalness: 0.2
-          });
-          
-          if (spec.key === 'mantis') {
-            // Mantis religiosa detallada
-            // Abdomen alargado
-            const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.8, 20, 16), bodyMat);
-            abdomen.position.set(0, 0.6, -0.6);
-            abdomen.scale.set(0.8, 0.7, 1.4);
-            body.add(abdomen);
-            
-            // Tórax
-            const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.6, 18, 14), bodyMat);
-            thorax.position.set(0, 0.7, 0.2);
-            thorax.scale.set(0.9, 0.8, 1.1);
-            body.add(thorax);
-            
-            // Cabeza triangular
-            const headMat = new THREE.MeshStandardMaterial({ 
-              color: 0x6a9a2a, 
-              roughness: 0.4,
-              metalness: 0.15
-            });
-            const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), headMat);
-            head.position.set(0, 1.0, 0.8);
-            head.scale.set(0.9, 0.85, 1.0);
-            body.add(head);
-            
-            // Ojos grandes compuestos
-            const eyeMat = new THREE.MeshStandardMaterial({ 
-              color: 0x222222, 
-              roughness: 0.1,
-              metalness: 0.8,
-              emissive: 0x111111,
-              emissiveIntensity: 0.3
-            });
-            [[-0.35, 1.1, 0.95, 0.18], [0.35, 1.1, 0.95, 0.18]].forEach(([x, y, z, r]) => {
-              const eye = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 12), eyeMat);
-              eye.position.set(x, y, z);
-              body.add(eye);
-            });
-            
-            // Patas delanteras (raptoriales)
-            const legMat = new THREE.MeshStandardMaterial({ 
-              color: 0x5a8a1a, 
-              roughness: 0.5,
-              metalness: 0.1
-            });
-            [-1, 1].forEach(side => {
-              // Fémur
-              const femurCurve = new THREE.CatmullRomCurve3([
-                new THREE.Vector3(side * 0.3, 0.7, 0.3),
-                new THREE.Vector3(side * 0.6, 0.9, 0.5),
-                new THREE.Vector3(side * 0.7, 1.0, 0.7)
-              ]);
-              const femur = new THREE.Mesh(new THREE.TubeGeometry(femurCurve, 8, 0.08, 6, false), legMat);
-              body.add(femur);
-              
-              // Tibia con espinas
-              const tibiaCurve = new THREE.CatmullRomCurve3([
-                new THREE.Vector3(side * 0.7, 1.0, 0.7),
-                new THREE.Vector3(side * 0.5, 1.1, 0.9),
-                new THREE.Vector3(side * 0.3, 1.15, 1.0)
-              ]);
-              const tibia = new THREE.Mesh(new THREE.TubeGeometry(tibiaCurve, 8, 0.06, 6, false), legMat);
-              body.add(tibia);
-            });
-            
-            // Alas plegadas
-            const wingMat = new THREE.MeshStandardMaterial({ 
-              color: 0x8aba5a, 
-              roughness: 0.3,
-              metalness: 0.1,
-              transparent: true,
-              opacity: 0.85,
-              side: THREE.DoubleSide
-            });
-            [-1, 1].forEach(side => {
-              const wing = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1.8), wingMat);
-              wing.position.set(side * 0.5, 0.8, -0.3);
-              wing.rotation.y = side * 0.1;
-              wing.rotation.z = side * 0.05;
-              body.add(wing);
-            });
-            
-          } else if (spec.key === 'wasp' || spec.key === 'bee') {
-            // Cuerpo segmentado (cabeza, tórax, abdomen)
-            const isBee = spec.key === 'bee';
-            const mainColor = isBee ? 0xffc300 : 0xf4ad34;
-            const stripeColor = isBee ? 0x1a1a1a : 0x2a1a0a;
-            
-            // Abdomen con rayas
-            const abdomenCanvas = document.createElement('canvas');
-            abdomenCanvas.width = 128;
-            abdomenCanvas.height = 64;
-            const abCtx = abdomenCanvas.getContext('2d');
-            for (let i = 0; i < 6; i++) {
-              abCtx.fillStyle = i % 2 === 0 ? `#${mainColor.toString(16).padStart(6, '0')}` : `#${stripeColor.toString(16).padStart(6, '0')}`;
-              abCtx.fillRect(i * 21, 0, 22, 64);
-            }
-            const abdomenTexture = new THREE.CanvasTexture(abdomenCanvas);
-            const abdomenMat = new THREE.MeshStandardMaterial({ 
-              map: abdomenTexture,
-              roughness: 0.4,
-              metalness: 0.2
-            });
-            
-            const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.7, 20, 16), abdomenMat);
-            abdomen.position.set(0, 0.5, -0.7);
-            abdomen.scale.set(0.85, 0.8, 1.3);
-            body.add(abdomen);
-            
-            // Tórax peludo (abeja) o liso (avispa)
-            const thoraxMat = new THREE.MeshStandardMaterial({ 
-              color: isBee ? 0x8a6a2a : 0x3a2a1a, 
-              roughness: isBee ? 0.8 : 0.4,
-              metalness: 0.1
-            });
-            const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.55, 18, 14), thoraxMat);
-            thorax.position.set(0, 0.55, 0.1);
-            thorax.scale.set(1.0, 0.85, 1.1);
-            body.add(thorax);
-            
-            // Cabeza
-            const headMat = new THREE.MeshStandardMaterial({ 
-              color: 0x1a1a1a, 
-              roughness: 0.3,
-              metalness: 0.4
-            });
-            const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), headMat);
-            head.position.set(0, 0.65, 0.7);
-            body.add(head);
-            
-            // Ojos compuestos grandes
-            const eyeMat = new THREE.MeshStandardMaterial({ 
-              color: 0x111111, 
-              roughness: 0.1,
-              metalness: 0.9,
-              emissive: 0x222222,
-              emissiveIntensity: 0.2
-            });
-            [[-0.3, 0.7, 0.85, 0.15], [0.3, 0.7, 0.85, 0.15]].forEach(([x, y, z, r]) => {
-              const eye = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 12), eyeMat);
-              eye.position.set(x, y, z);
-              body.add(eye);
-            });
-            
-            // Antenas
-            const antennaMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.5 });
-            [-1, 1].forEach(side => {
-              const antCurve = new THREE.CatmullRomCurve3([
-                new THREE.Vector3(side * 0.15, 0.8, 0.85),
-                new THREE.Vector3(side * 0.25, 1.0, 0.9),
-                new THREE.Vector3(side * 0.3, 1.15, 0.85)
-              ]);
-              const ant = new THREE.Mesh(new THREE.TubeGeometry(antCurve, 6, 0.02, 4, false), antennaMat);
-              body.add(ant);
-            });
-            
-            // Alas transparentes
-            const wingMat = new THREE.MeshStandardMaterial({ 
-              color: 0xffffff, 
-              roughness: 0.1,
-              metalness: 0.3,
-              transparent: true,
-              opacity: 0.4,
-              side: THREE.DoubleSide
-            });
-            [-1, 1].forEach(side => {
-              const wing = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.4), wingMat);
-              wing.position.set(side * 0.5, 0.7, 0.0);
-              wing.rotation.y = side * 0.3;
-              wing.rotation.x = 0.2;
-              body.add(wing);
-            });
-            
-            // Aguijón
-            const stinger = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.3, 6), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.3 }));
-            stinger.position.set(0, 0.4, -1.3);
-            stinger.rotation.x = Math.PI * 0.7;
-            body.add(stinger);
-          } else {
-            // Fallback para otros enemigos
-            const fallback = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), bodyMat);
-            fallback.scale.set(0.6, 0.52, 1.25);
-            const head = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), bodyMat);
-            head.position.set(0, 0.55, 0.85);
-            head.scale.set(0.43, 0.48, 0.52);
-            body.add(fallback, head);
-          }
+          const fallback = new THREE.Mesh(detailSphere, new THREE.MeshStandardMaterial({ color: spec.bodyColor, roughness: 0.54 }));
+          fallback.scale.set(0.6, 0.52, 1.25);
+          const head = new THREE.Mesh(detailSphere, fallback.material);
+          head.position.set(0, 0.55, 0.85);
+          head.scale.set(0.43, 0.48, 0.52);
+          body.add(fallback, head);
           placeModel(spec.key, body, { width: spec.width, shadow: false, clip: spec.clip });
         }
 
