@@ -7431,168 +7431,188 @@ THE SOFTWARE.
         body.name = spec.name;
         
         if (spec.key === 'plant') {
-          // Tallo grueso y orgánico con segmentos
           const stemMat = new THREE.MeshStandardMaterial({ 
             color: 0x2d5016, 
-            roughness: 0.8,
-            metalness: 0.1
+            roughness: 0.85,
+            metalness: 0.05
           });
           
-          // Base bulbosa
-          const baseBulb = new THREE.Mesh(
-            new THREE.SphereGeometry(0.6, 12, 10),
-            stemMat
-          );
-          baseBulb.position.y = 0.3;
-          baseBulb.scale.set(1, 0.7, 1);
-          
-          // Tallo segmentado
-          const stemSegments = [];
-          for (let i = 0; i < 4; i++) {
-            const segment = new THREE.Mesh(
-              new THREE.CylinderGeometry(0.18 - i * 0.02, 0.2 - i * 0.02, 0.5, 8),
+          // Roseta de hojas en la base (como una Venus real)
+          for (let i = 0; i < 6; i++) {
+            const leafAngle = (i / 6) * Math.PI * 2;
+            const leafCurve = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(0, 0.05, 0),
+              new THREE.Vector3(Math.cos(leafAngle) * 0.5, 0.15, Math.sin(leafAngle) * 0.5),
+              new THREE.Vector3(Math.cos(leafAngle) * 1.2, 0.1, Math.sin(leafAngle) * 1.2),
+              new THREE.Vector3(Math.cos(leafAngle) * 1.8, 0.05, Math.sin(leafAngle) * 1.8)
+            ]);
+            const leafTube = new THREE.Mesh(
+              new THREE.TubeGeometry(leafCurve, 8, 0.08, 6, false),
               stemMat
             );
-            segment.position.y = 0.6 + i * 0.5;
-            stemSegments.push(segment);
-          }
-          
-          // Cabeza de la planta carnívora
-          const headGroup = new THREE.Group();
-          headGroup.position.y = 2.6;
-          
-          // Material de la cabeza con gradiente
-          const headCanvas = document.createElement('canvas');
-          headCanvas.width = 256;
-          headCanvas.height = 256;
-          const headCtx = headCanvas.getContext('2d');
-          const headGradient = headCtx.createRadialGradient(128, 128, 20, 128, 128, 128);
-          headGradient.addColorStop(0, '#8b1a1a');
-          headGradient.addColorStop(0.5, '#6b2d2d');
-          headGradient.addColorStop(1, '#4a1f1f');
-          headCtx.fillStyle = headGradient;
-          headCtx.fillRect(0, 0, 256, 256);
-          const headTexture = new THREE.CanvasTexture(headCanvas);
-          
-          const headMat = new THREE.MeshStandardMaterial({ 
-            map: headTexture,
-            roughness: 0.6,
-            metalness: 0.2
-          });
-          
-          // Lóbulo izquierdo de la trampa
-          const jawL = new THREE.Group();
-          const lobeL = new THREE.Mesh(
-            new THREE.SphereGeometry(0.7, 16, 12, 0, Math.PI, 0, Math.PI * 0.6),
-            headMat
-          );
-          lobeL.scale.set(1, 0.8, 0.9);
-          jawL.add(lobeL);
-          
-          // Dientes del lóbulo izquierdo
-          for (let i = 0; i < 8; i++) {
-            const tooth = new THREE.Mesh(
-              new THREE.ConeGeometry(0.06, 0.35, 6),
-              new THREE.MeshStandardMaterial({ color: 0xffeedd, roughness: 0.3 })
-            );
-            const angle = (i / 8) * Math.PI;
-            tooth.position.set(
-              Math.cos(angle) * 0.65,
-              -0.1,
-              Math.sin(angle) * 0.6
-            );
-            tooth.rotation.x = Math.PI;
-            tooth.rotation.z = -0.2;
-            jawL.add(tooth);
-          }
-          
-          jawL.position.set(-0.35, 0, 0);
-          jawL.rotation.z = 0.15;
-          
-          // Lóbulo derecho de la trampa
-          const jawR = new THREE.Group();
-          const lobeR = new THREE.Mesh(
-            new THREE.SphereGeometry(0.7, 16, 12, Math.PI, Math.PI, 0, Math.PI * 0.6),
-            headMat
-          );
-          lobeR.scale.set(1, 0.8, 0.9);
-          jawR.add(lobeR);
-          
-          // Dientes del lóbulo derecho
-          for (let i = 0; i < 8; i++) {
-            const tooth = new THREE.Mesh(
-              new THREE.ConeGeometry(0.06, 0.35, 6),
-              new THREE.MeshStandardMaterial({ color: 0xffeedd, roughness: 0.3 })
-            );
-            const angle = (i / 8) * Math.PI;
-            tooth.position.set(
-              Math.cos(angle) * 0.65,
-              -0.1,
-              Math.sin(angle) * 0.6
-            );
-            tooth.rotation.x = Math.PI;
-            tooth.rotation.z = 0.2;
-            jawR.add(tooth);
-          }
-          
-          jawR.position.set(0.35, 0, 0);
-          jawR.rotation.z = -0.15;
-          
-          // Pelos desencadenantes dentro de la trampa
-          const triggerMat = new THREE.MeshStandardMaterial({ 
-            color: 0xff6b6b, 
-            roughness: 0.4,
-            emissive: 0x331111,
-            emissiveIntensity: 0.3
-          });
-          for (let i = 0; i < 6; i++) {
-            const hair = new THREE.Mesh(
-              new THREE.CylinderGeometry(0.015, 0.02, 0.25, 6),
-              triggerMat
-            );
-            const angle = (i / 6) * Math.PI * 2;
-            hair.position.set(
-              Math.cos(angle) * 0.3,
-              -0.15,
-              Math.sin(angle) * 0.25
-            );
-            hair.rotation.x = -0.3;
-            headGroup.add(hair);
-          }
-          
-          // Interior de la trampa (lengua/baba)
-          const tongueMat = new THREE.MeshStandardMaterial({
-            color: 0xcc3333,
-            roughness: 0.3,
-            metalness: 0.4
-          });
-          const tongue = new THREE.Mesh(
-            new THREE.SphereGeometry(0.25, 10, 8),
-            tongueMat
-          );
-          tongue.position.set(0, -0.2, 0.1);
-          tongue.scale.set(1, 0.5, 1.2);
-          headGroup.add(tongue);
-          
-          headGroup.add(jawL, jawR);
-          
-          // Hojas decorativas alrededor del tallo
-          for (let i = 0; i < 3; i++) {
-            const leaf = new THREE.Mesh(
-              new THREE.PlaneGeometry(0.8, 1.2),
+            body.add(leafTube);
+            
+            const leafBlade = new THREE.Mesh(
+              new THREE.BoxGeometry(0.3, 0.02, 1.5),
               new THREE.MeshStandardMaterial({ 
-                color: 0x3d6b1f,
-                roughness: 0.7,
+                color: 0x3d6b1f, 
+                roughness: 0.75,
                 side: THREE.DoubleSide
               })
             );
-            leaf.position.y = 0.8 + i * 0.6;
-            leaf.rotation.y = (i / 3) * Math.PI * 2;
-            leaf.rotation.x = 0.4;
-            body.add(leaf);
+            leafBlade.position.set(
+              Math.cos(leafAngle) * 1.0,
+              0.12,
+              Math.sin(leafAngle) * 1.0
+            );
+            leafBlade.rotation.y = -leafAngle;
+            leafBlade.rotation.x = 0.1;
+            body.add(leafBlade);
           }
           
-          body.add(baseBulb, ...stemSegments, headGroup);
+          // Tallo principal curvado
+          const stemCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0.1, 0),
+            new THREE.Vector3(0.1, 0.8, 0.05),
+            new THREE.Vector3(-0.05, 1.5, -0.05),
+            new THREE.Vector3(0.05, 2.2, 0.02),
+            new THREE.Vector3(0, 2.8, 0)
+          ]);
+          const stem = new THREE.Mesh(
+            new THREE.TubeGeometry(stemCurve, 12, 0.12, 8, false),
+            stemMat
+          );
+          body.add(stem);
+          
+          // Cabeza de la trampa
+          const headGroup = new THREE.Group();
+          headGroup.position.y = 2.8;
+          
+          const lobeCanvas = document.createElement('canvas');
+          lobeCanvas.width = 128;
+          lobeCanvas.height = 128;
+          const lobeCtx = lobeCanvas.getContext('2d');
+          const lobeGrad = lobeCtx.createLinearGradient(0, 0, 128, 128);
+          lobeGrad.addColorStop(0, '#4a7a2a');
+          lobeGrad.addColorStop(0.6, '#6b3a2a');
+          lobeGrad.addColorStop(1, '#8b2a1a');
+          lobeCtx.fillStyle = lobeGrad;
+          lobeCtx.fillRect(0, 0, 128, 128);
+          const lobeTexture = new THREE.CanvasTexture(lobeCanvas);
+          
+          const lobeMat = new THREE.MeshStandardMaterial({ 
+            map: lobeTexture,
+            roughness: 0.7,
+            metalness: 0.1
+          });
+          
+          const interiorMat = new THREE.MeshStandardMaterial({ 
+            color: 0xcc2222, 
+            roughness: 0.4,
+            metalness: 0.3,
+            emissive: 0x441111,
+            emissiveIntensity: 0.4
+          });
+          
+          // Lóbulo izquierdo
+          const jawL = new THREE.Group();
+          const lobeL = new THREE.Mesh(
+            new THREE.SphereGeometry(0.65, 14, 10, 0, Math.PI, 0, Math.PI * 0.5),
+            lobeMat
+          );
+          lobeL.scale.set(1.1, 0.6, 1);
+          jawL.add(lobeL);
+          
+          const interiorL = new THREE.Mesh(
+            new THREE.SphereGeometry(0.55, 12, 8, 0, Math.PI, 0, Math.PI * 0.4),
+            interiorMat
+          );
+          interiorL.scale.set(1.0, 0.5, 0.9);
+          interiorL.position.y = -0.05;
+          jawL.add(interiorL);
+          
+          for (let i = 0; i < 7; i++) {
+            const tooth = new THREE.Mesh(
+              new THREE.ConeGeometry(0.04, 0.3, 5),
+              new THREE.MeshStandardMaterial({ color: 0xeeeecc, roughness: 0.2 })
+            );
+            const angle = (i / 7) * Math.PI;
+            tooth.position.set(
+              Math.cos(angle) * 0.6,
+              0.05,
+              Math.sin(angle) * 0.55
+            );
+            tooth.rotation.x = -Math.PI * 0.7;
+            tooth.rotation.z = -0.15;
+            jawL.add(tooth);
+          }
+          
+          jawL.position.set(-0.3, 0, 0);
+          jawL.rotation.z = 0.2;
+          jawL.rotation.x = -0.1;
+          
+          // Lóbulo derecho
+          const jawR = new THREE.Group();
+          const lobeR = new THREE.Mesh(
+            new THREE.SphereGeometry(0.65, 14, 10, Math.PI, Math.PI, 0, Math.PI * 0.5),
+            lobeMat
+          );
+          lobeR.scale.set(1.1, 0.6, 1);
+          jawR.add(lobeR);
+          
+          const interiorR = new THREE.Mesh(
+            new THREE.SphereGeometry(0.55, 12, 8, Math.PI, Math.PI, 0, Math.PI * 0.4),
+            interiorMat
+          );
+          interiorR.scale.set(1.0, 0.5, 0.9);
+          interiorR.position.y = -0.05;
+          jawR.add(interiorR);
+          
+          for (let i = 0; i < 7; i++) {
+            const tooth = new THREE.Mesh(
+              new THREE.ConeGeometry(0.04, 0.3, 5),
+              new THREE.MeshStandardMaterial({ color: 0xeeeecc, roughness: 0.2 })
+            );
+            const angle = (i / 7) * Math.PI;
+            tooth.position.set(
+              Math.cos(angle) * 0.6,
+              0.05,
+              Math.sin(angle) * 0.55
+            );
+            tooth.rotation.x = -Math.PI * 0.7;
+            tooth.rotation.z = 0.15;
+            jawR.add(tooth);
+          }
+          
+          jawR.position.set(0.3, 0, 0);
+          jawR.rotation.z = -0.2;
+          jawR.rotation.x = -0.1;
+          
+          // Pelos desencadenantes
+          const triggerMat = new THREE.MeshStandardMaterial({ 
+            color: 0xff4444, 
+            roughness: 0.3,
+            emissive: 0x661111,
+            emissiveIntensity: 0.5
+          });
+          for (let side = -1; side <= 1; side += 2) {
+            for (let i = 0; i < 3; i++) {
+              const hair = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.01, 0.015, 0.2, 4),
+                triggerMat
+              );
+              hair.position.set(
+                side * 0.2,
+                0.05,
+                (i - 1) * 0.2
+              );
+              hair.rotation.z = side * 0.3;
+              headGroup.add(hair);
+            }
+          }
+          
+          headGroup.add(jawL, jawR);
+          body.add(headGroup);
           body.userData.jawL = jawL;
           body.userData.jawR = jawR;
           body.userData.headGroup = headGroup;
