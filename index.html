@@ -761,6 +761,74 @@
       #hud #hive-prompt { bottom:16px;max-width:50%;font-size:14px; }
       #hud .hud-center-controls { top:16px; }
     }
+
+    /* TIENDA DE ACCESORIOS */
+    .shop-modal { position:fixed;inset:0;z-index:35;background:rgba(0,0,0,0.7);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:1rem; }
+    .shop-card { width:min(94vw,580px);max-height:90dvh;overflow-y:auto;background:linear-gradient(157deg,#303e2c 0%,#202f24 47%,#18261f 100%);border:1px solid #8ba568;border-radius:22px;padding:1.5rem;color:#f5f4df;box-shadow:0 20px 60px rgba(0,0,0,0.6); }
+    .shop-header { display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;gap:0.8rem; }
+    .shop-header h2 { color:#effad4;font-size:1.5rem;margin:0; }
+    .shop-coins { display:flex;align-items:center;gap:0.4rem;background:#1a2e1a;border:1px solid #7a9664;border-radius:999px;padding:0.35rem 0.8rem;font-weight:700;color:#d3ed90;font-size:1rem; }
+    .shop-coins .coin-icon { font-size:1.2rem; }
+    .shop-tabs { display:flex;gap:0.4rem;margin-bottom:1rem;flex-wrap:wrap; }
+    .shop-tab { font-family:inherit;font-size:0.85rem;font-weight:700;padding:0.4rem 0.9rem;border-radius:999px;border:1px solid #6a845a;background:#1a2e1a;color:#c5d5b4;cursor:pointer;transition:all 0.15s; }
+    .shop-tab.active { background:#d8ecab;color:#22341e;border-color:#def4ad; }
+    .shop-tab:hover { background:#2a4a2a; }
+    .shop-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0.75rem; }
+    .shop-item { background:#1a2e1a;border:1px solid #587562;border-radius:14px;padding:0.8rem;text-align:center;cursor:pointer;transition:all 0.15s;position:relative; }
+    .shop-item:hover { border-color:#a4c47a;transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,0.3); }
+    .shop-item.owned { border-color:#7a9664;background:#263f35; }
+    .shop-item.equipped { border-color:#d3ed90;background:#2a4a2a;box-shadow:0 0 0 2px #d3ed9044; }
+    .shop-item.locked { opacity:0.5;cursor:default; }
+    .shop-item-icon { font-size:2.2rem;margin-bottom:0.3rem;display:block; }
+    .shop-item-name { font-size:0.85rem;font-weight:700;color:#eef6db;margin-bottom:0.2rem; }
+    .shop-item-price { font-size:0.78rem;color:#d3ed90;display:flex;align-items:center;justify-content:center;gap:0.25rem; }
+    .shop-item-badge { position:absolute;top:6px;right:6px;font-size:0.65rem;font-weight:700;padding:0.15rem 0.45rem;border-radius:999px; }
+    .badge-owned { background:#304830;color:#a4c47a;border:1px solid #7a9664; }
+    .badge-equipped { background:#4a6a3a;color:#d3ed90;border:1px solid #a4c47a; }
+    .shop-close { font-family:inherit;font-size:0.95rem;font-weight:700;padding:0.5rem 1.2rem;border-radius:12px;border:1px solid #7a9664;background:#304d3b;color:#eff6dd;cursor:pointer;min-height:40px; }
+    .shop-close:hover { background:#3a5d45; }
+    .shop-footer { margin-top:1rem;text-align:center; }
+    .shop-item-preview { width:50px;height:50px;margin:0 auto 0.4rem;border-radius:10px;background:#0f2118;display:flex;align-items:center;justify-content:center;font-size:1.8rem; }
+
+    /* CONFIGURACION */
+    .settings-modal { position:fixed;inset:0;z-index:35;background:rgba(0,0,0,0.7);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:1rem; }
+    .settings-card { width:min(94vw,480px);max-height:85dvh;overflow-y:auto;background:linear-gradient(157deg,#303e2c 0%,#202f24 47%,#18261f 100%);border:1px solid #8ba568;border-radius:22px;padding:1.5rem;color:#f5f4df;box-shadow:0 20px 60px rgba(0,0,0,0.6); }
+    .settings-card h2 { color:#effad4;font-size:1.4rem;margin:0 0 1rem;text-align:center; }
+    .setting-row { display:flex;align-items:center;justify-content:space-between;gap:0.8rem;padding:0.7rem 0;border-bottom:1px solid #3a5a3a; }
+    .setting-row:last-child { border-bottom:none; }
+    .setting-label { font-size:0.92rem;color:#dce8bc; }
+    .setting-control { display:flex;align-items:center;gap:0.5rem; }
+    .setting-control input[type="range"] { width:120px;accent-color:#d7e39c; }
+    .setting-control select { font:inherit;color:#ebf3d0;background:#263c2d;border:1px solid #7a9664;border-radius:8px;padding:0.3rem 0.5rem; }
+    .setting-control toggle-switch { position:relative;width:48px;height:26px;background:#263c2d;border:1px solid #7a9664;border-radius:999px;cursor:pointer;display:block; }
+    .setting-control toggle-switch.active { background:#4d9423;border-color:#83d44c; }
+    .setting-control toggle-switch::after { content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;background:#dce8bc;border-radius:50%;transition:transform 0.2s; }
+    .setting-control toggle-switch.active::after { transform:translateX(22px); }
+    .setting-value { font-size:0.82rem;color:#a4c47a;min-width:2ch;text-align:right; }
+
+    @media (max-width:590px),(any-pointer:coarse) and (max-width:950px) {
+      .shop-grid { grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:0.55rem; }
+      .shop-card,.settings-card { padding:1rem; }
+      .shop-header h2 { font-size:1.2rem; }
+      .shop-item { padding:0.6rem; }
+      .shop-item-icon { font-size:1.8rem; }
+    }
+
+    /* MENU DE PAUSA */
+    .pause-overlay { position:fixed;inset:0;z-index:40;background:rgba(0,0,0,0.75);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center; }
+    .pause-card { width:min(90vw,400px);background:linear-gradient(157deg,#303e2c 0%,#202f24 47%,#18261f 100%);border:1px solid #8ba568;border-radius:22px;padding:2rem;text-align:center;color:#f5f4df;box-shadow:0 20px 60px rgba(0,0,0,0.6); }
+    .pause-card h2 { color:#effad4;font-size:1.8rem;margin:0 0 0.5rem;text-shadow:0 3px 0 #233221; }
+    .pause-card p { color:#c9d5b4;font-size:0.95rem;margin:0 0 1.5rem; }
+    .pause-buttons { display:flex;flex-direction:column;gap:0.75rem; }
+    .pause-btn { font-family:inherit;font-size:1.05rem;font-weight:700;padding:0.75rem 1.2rem;border-radius:14px;border:1px solid #7a9664;cursor:pointer;transition:all 0.15s;min-height:48px; }
+    .pause-btn-primary { background:linear-gradient(#d3ec8f,#acd36b);color:#22341e;border-color:#def4ad;box-shadow:0 3px #658744; }
+    .pause-btn-secondary { background:#314638;color:#eaf1d7;border-color:#6a845a; }
+    .pause-btn:hover { transform:translateY(-2px);filter:brightness(1.1); }
+    .pause-btn:active { transform:translateY(1px); }
+    .pause-stats { display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;margin-bottom:1.2rem; }
+    .pause-stat { background:#1a2e1a;border:1px solid #587562;border-radius:10px;padding:0.6rem; }
+    .pause-stat-label { font-size:0.75rem;color:#a4c47a;display:block; }
+    .pause-stat-value { font-size:1.2rem;font-weight:700;color:#d3ed90; }
   </style>
 <style>
       #colony-details{margin:12px 0;padding:14px;border:1px solid #97aa67;border-radius:15px;background:#213d31;color:#f3edce;}
@@ -829,9 +897,13 @@
       <div class="menu-actions">
         <button id="btn-play" class="btn btn-primary">¡EXPLORAR!</button>
         <div class="menu-row-2">
+          <button id="btn-shop" class="btn btn-secondary">🛒 Tienda</button>
+          <button id="btn-settings" class="btn btn-secondary">⚙️ Config</button>
+          <button id="btn-sound" class="btn btn-secondary">🔊 Sonido: ON</button>
+        </div>
+        <div class="menu-row-2">
           <button id="btn-controls" class="btn btn-secondary">Cómo Jugar</button>
           <button id="btn-album" class="btn btn-secondary">Álbum</button>
-          <button id="btn-sound" class="btn btn-secondary">🔊 Sonido: ON</button>
         </div>
       </div>
     </div>
@@ -871,6 +943,118 @@
       <p id="album-unlocks"></p>
       <button id="btn-close-album" class="btn btn-primary" type="button">Volver al menú</button>
     </section>
+  </div>
+
+  <!-- TIENDA DE ACCESORIOS -->
+  <div id="shop-modal" class="shop-modal hidden">
+    <div class="shop-card">
+      <div class="shop-header">
+        <h2>🛒 Tienda de Accesorios</h2>
+        <div class="shop-coins"><span class="coin-icon">🍃</span><span id="shop-coin-count">0</span></div>
+      </div>
+      <div class="shop-tabs" id="shop-tabs">
+        <button class="shop-tab active" data-tab="hats">🎩 Sombreros</button>
+        <button class="shop-tab" data-tab="back">🎒 Mochilas</button>
+        <button class="shop-tab" data-tab="face">👓 Gafas</button>
+        <button class="shop-tab" data-tab="cape">🦸 Capas</button>
+        <button class="shop-tab" data-tab="special">✨ Especiales</button>
+      </div>
+      <div class="shop-grid" id="shop-grid"></div>
+      <div class="shop-footer">
+        <button id="btn-close-shop" class="shop-close" type="button">Cerrar Tienda</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL DE CONFIGURACION -->
+  <div id="settings-modal" class="settings-modal hidden">
+    <div class="settings-card">
+      <h2>⚙️ Configuración</h2>
+      <div class="setting-row">
+        <span class="setting-label">Sensibilidad de cámara</span>
+        <div class="setting-control">
+          <input type="range" id="setting-camera-sens" min="0.3" max="2.0" step="0.1" value="1.0">
+          <span class="setting-value" id="setting-camera-val">1.0</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Volumen música</span>
+        <div class="setting-control">
+          <input type="range" id="setting-music-vol" min="0" max="100" step="5" value="70">
+          <span class="setting-value" id="setting-music-val">70</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Volumen efectos</span>
+        <div class="setting-control">
+          <input type="range" id="setting-fx-vol" min="0" max="100" step="5" value="80">
+          <span class="setting-value" id="setting-fx-val">80</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Calidad de sombras</span>
+        <div class="setting-control">
+          <select id="setting-shadow-quality">
+            <option value="off">Sin sombras</option>
+            <option value="low">Baja</option>
+            <option value="medium" selected>Media</option>
+            <option value="high">Alta</option>
+          </select>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Efecto bloom</span>
+        <div class="setting-control">
+          <toggle-switch id="setting-bloom" class="active"></toggle-switch>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Niebla ambiental</span>
+        <div class="setting-control">
+          <toggle-switch id="setting-fog" class="active"></toggle-switch>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Partículas de polvo</span>
+        <div class="setting-control">
+          <toggle-switch id="setting-dust" class="active"></toggle-switch>
+        </div>
+      </div>
+      <div class="shop-footer">
+        <button id="btn-close-settings" class="shop-close" type="button">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MENU DE PAUSA -->
+  <div id="pause-menu" class="pause-overlay hidden">
+    <div class="pause-card">
+      <h2>⏸️ Pausa</h2>
+      <p>Juego en pausa</p>
+      <div class="pause-stats">
+        <div class="pause-stat">
+          <span class="pause-stat-label">Migas</span>
+          <span class="pause-stat-value" id="pause-crumbs">0/10</span>
+        </div>
+        <div class="pause-stat">
+          <span class="pause-stat-label">Tiempo</span>
+          <span class="pause-stat-value" id="pause-time">03:00</span>
+        </div>
+        <div class="pause-stat">
+          <span class="pause-stat-label">Vidas</span>
+          <span class="pause-stat-value" id="pause-lives">❤️❤️❤️</span>
+        </div>
+        <div class="pause-stat">
+          <span class="pause-stat-label">Monedas</span>
+          <span class="pause-stat-value" id="pause-coins">🍃 0</span>
+        </div>
+      </div>
+      <div class="pause-buttons">
+        <button id="btn-resume" class="pause-btn pause-btn-primary">Continuar</button>
+        <button id="btn-pause-settings" class="pause-btn pause-btn-secondary">⚙️ Configuración</button>
+        <button id="btn-pause-menu" class="pause-btn pause-btn-secondary">🏠 Menú Principal</button>
+      </div>
+    </div>
   </div>
 
   <div id="expedition-panel" role="dialog" aria-modal="true" aria-labelledby="expedition-title" hidden>
@@ -5572,6 +5756,142 @@ THE SOFTWARE.
       };
       let currentSkin = 'red';
 
+      // --- TIENDA DE ACCESORIOS Y MONEDAS ---
+      const SHOP_ITEMS = [
+        { id:'hat_explorer', cat:'hats', name:'Sombrero Explorador', icon:'🤠', price:15, color:0x8B4513 },
+        { id:'hat_crown', cat:'hats', name:'Corona Real', icon:'👑', price:50, color:0xFFD700 },
+        { id:'hat_wizard', cat:'hats', name:'Gorro de Mago', icon:'🧙', price:30, color:0x4B0082 },
+        { id:'hat_flower', cat:'hats', name:'Corona de Flores', icon:'🌸', price:20, color:0xFF69B4 },
+        { id:'hat_beret', cat:'hats', name:'Boina Roja', icon:'🎨', price:12, color:0xCC0000 },
+        { id:'back_leaf', cat:'back', name:'Mochila de Hoja', icon:'🍃', price:10, color:0x228B22 },
+        { id:'back_shell', cat:'back', name:'Caparazón', icon:'🐚', price:25, color:0xDEB887 },
+        { id:'back_wings', cat:'back', name:'Alas de Hada', icon:'🧚', price:40, color:0xE0FFFF },
+        { id:'back_jetpack', cat:'back', name:'Jetpack Mini', icon:'🚀', price:60, color:0x708090 },
+        { id:'face_glasses', cat:'face', name:'Gafas de Sol', icon:'🕶️', price:15, color:0x1a1a1a },
+        { id:'face_monocle', cat:'face', name:'Monóculo', icon:'🧐', price:20, color:0xC0C0C0 },
+        { id:'face_mask', cat:'face', name:'Máscara Ninja', icon:'🥷', price:35, color:0x2F2F2F },
+        { id:'face_scuba', cat:'face', name:'Gafas de Buceo', icon:'🤿', price:25, color:0x4169E1 },
+        { id:'cape_red', cat:'cape', name:'Capa Roja', icon:'🦸', price:30, color:0xCC0000 },
+        { id:'cape_blue', cat:'cape', name:'Capa Azul', icon:'🦸‍♂️', price:30, color:0x1E90FF },
+        { id:'cape_shadow', cat:'cape', name:'Capa de Sombras', icon:'🌑', price:45, color:0x1a0a2e },
+        { id:'cape_rainbow', cat:'cape', name:'Capa Arcoíris', icon:'🌈', price:55, color:0xFF6347 },
+        { id:'special_aura', cat:'special', name:'Aura Dorada', icon:'✨', price:80, color:0xFFD700 },
+        { id:'special_fire', cat:'special', name:'Aura de Fuego', icon:'🔥', price:70, color:0xFF4500 },
+        { id:'special_ice', cat:'special', name:'Aura de Hielo', icon:'❄️', price:70, color:0x00BFFF },
+        { id:'special_lightning', cat:'special', name:'Aura Eléctrica', icon:'⚡', price:75, color:0xFFFF00 }
+      ];
+
+      let playerCoins = 0;
+      let ownedItems = [];
+      let equippedItems = { hats: null, back: null, face: null, cape: null, special: null };
+      let accessoryMeshes = {};
+
+      try {
+        const savedCoins = localStorage.getItem('hormiga-coins');
+        const savedOwned = localStorage.getItem('hormiga-owned-items');
+        const savedEquipped = localStorage.getItem('hormiga-equipped-items');
+        if (savedCoins) playerCoins = parseInt(savedCoins) || 0;
+        if (savedOwned) ownedItems = JSON.parse(savedOwned) || [];
+        if (savedEquipped) equippedItems = Object.assign({ hats:null, back:null, face:null, cape:null, special:null }, JSON.parse(savedEquipped));
+      } catch(e) {}
+
+      function saveShopData() {
+        try {
+          localStorage.setItem('hormiga-coins', playerCoins.toString());
+          localStorage.setItem('hormiga-owned-items', JSON.stringify(ownedItems));
+          localStorage.setItem('hormiga-equipped-items', JSON.stringify(equippedItems));
+        } catch(e) {}
+      }
+
+      function addCoins(amount) {
+        playerCoins += amount;
+        saveShopData();
+        updateShopUI();
+      }
+
+      function buyItem(itemId) {
+        const item = SHOP_ITEMS.find(i => i.id === itemId);
+        if (!item || ownedItems.includes(itemId) || playerCoins < item.price) return false;
+        playerCoins -= item.price;
+        ownedItems.push(itemId);
+        saveShopData();
+        updateShopUI();
+        return true;
+      }
+
+      function equipItem(itemId) {
+        const item = SHOP_ITEMS.find(i => i.id === itemId);
+        if (!item || !ownedItems.includes(itemId)) return;
+        if (equippedItems[item.cat] === itemId) {
+          equippedItems[item.cat] = null;
+        } else {
+          equippedItems[item.cat] = itemId;
+        }
+        saveShopData();
+        applyAccessories();
+        updateShopUI();
+      }
+
+      function handleShopItemClick(itemId) {
+        const item = SHOP_ITEMS.find(i => i.id === itemId);
+        if (!item) return;
+        if (ownedItems.includes(itemId)) {
+          equipItem(itemId);
+        } else if (playerCoins >= item.price) {
+          buyItem(itemId);
+          showToast('¡Compraste ' + item.name + '!');
+        } else {
+          showToast('No tienes suficientes 🍃');
+        }
+      }
+
+      let currentShopTab = 'hats';
+
+      function updateShopUI() {
+        const coinDisplay = document.getElementById('shop-coin-count');
+        if (coinDisplay) coinDisplay.textContent = playerCoins;
+        const grid = document.getElementById('shop-grid');
+        if (!grid) return;
+        const items = SHOP_ITEMS.filter(i => i.cat === currentShopTab);
+        grid.innerHTML = items.map(item => {
+          const owned = ownedItems.includes(item.id);
+          const equipped = equippedItems[item.cat] === item.id;
+          const canBuy = playerCoins >= item.price;
+          let cls = 'shop-item';
+          if (equipped) cls += ' equipped';
+          else if (owned) cls += ' owned';
+          else if (!canBuy) cls += ' locked';
+          let badge = '';
+          if (equipped) badge = '<span class="shop-item-badge badge-equipped">Equipado</span>';
+          else if (owned) badge = '<span class="shop-item-badge badge-owned">Comprado</span>';
+          const priceText = owned ? (equipped ? 'Toca para quitar' : 'Toca para equipar') : item.price + ' 🍃';
+          return '<div class="' + cls + '" data-item-id="' + item.id + '">' + badge +
+            '<div class="shop-item-preview">' + item.icon + '</div>' +
+            '<div class="shop-item-name">' + item.name + '</div>' +
+            '<div class="shop-item-price">' + priceText + '</div></div>';
+        }).join('');
+        grid.querySelectorAll('.shop-item').forEach(el => {
+          el.addEventListener('click', () => handleShopItemClick(el.dataset.itemId));
+        });
+      }
+
+      function openShop() {
+        document.getElementById('shop-modal').classList.remove('hidden');
+        updateShopUI();
+      }
+
+      function closeShop() {
+        document.getElementById('shop-modal').classList.add('hidden');
+      }
+
+      function openSettings() {
+        document.getElementById('settings-modal').classList.remove('hidden');
+      }
+
+      function closeSettings() {
+        document.getElementById('settings-modal').classList.add('hidden');
+      }
+
       // --- RENDERER PIXAR/NINTENDO + ILUMINACIÓN DE 3 PUNTOS ---
       const container = document.getElementById('game-container');
       const scene = new THREE.Scene();
@@ -7100,6 +7420,164 @@ THE SOFTWARE.
       const carryAnchor = new THREE.Group();
       carryAnchor.position.set(0, 1.48, -0.25);
       bodyVisual.add(carryAnchor);
+
+      const hatAnchor = new THREE.Group();
+      hatAnchor.position.set(0, 1.35, 0.62);
+      bodyVisual.add(hatAnchor);
+      const backAnchor = new THREE.Group();
+      backAnchor.position.set(0, 0.85, -0.3);
+      bodyVisual.add(backAnchor);
+      const faceAnchor = new THREE.Group();
+      faceAnchor.position.set(0, 1.0, 0.95);
+      bodyVisual.add(faceAnchor);
+      const capeAnchor = new THREE.Group();
+      capeAnchor.position.set(0, 0.75, -0.6);
+      bodyVisual.add(capeAnchor);
+      const auraAnchor = new THREE.Group();
+      auraAnchor.position.set(0, 0.7, 0);
+      bodyVisual.add(auraAnchor);
+
+      function clearAccessoryMeshes() {
+        [hatAnchor, backAnchor, faceAnchor, capeAnchor, auraAnchor].forEach(anchor => {
+          while(anchor.children.length > 0) anchor.remove(anchor.children[0]);
+        });
+      }
+
+      function applyAccessories() {
+        clearAccessoryMeshes();
+        for (const cat of ['hats','back','face','cape','special']) {
+          const itemId = equippedItems[cat];
+          if (!itemId) continue;
+          const item = SHOP_ITEMS.find(i => i.id === itemId);
+          if (!item) continue;
+          const mat = new THREE.MeshStandardMaterial({ color: item.color, roughness: 0.4, metalness: 0.2 });
+          let mesh;
+          switch(item.id) {
+            case 'hat_explorer': {
+              const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 16), mat);
+              brim.rotation.x = 0;
+              const top = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 0.2, 12), mat);
+              top.position.y = 0.12;
+              const g = new THREE.Group(); g.add(brim, top);
+              hatAnchor.add(g); mesh = g; break;
+            }
+            case 'hat_crown': {
+              const base = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.28, 0.15, 8), mat);
+              const pts = [];
+              for (let i = 0; i < 5; i++) {
+                const a = (i / 5) * Math.PI * 2;
+                const spike = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 4), mat);
+                spike.position.set(Math.cos(a) * 0.2, 0.16, Math.sin(a) * 0.2);
+                base.add(spike);
+              }
+              hatAnchor.add(base); mesh = base; break;
+            }
+            case 'hat_wizard': {
+              const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.5, 12), mat);
+              cone.position.y = 0.2;
+              const brim2 = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.03, 16), mat);
+              const g = new THREE.Group(); g.add(cone, brim2);
+              hatAnchor.add(g); mesh = g; break;
+            }
+            case 'hat_flower': {
+              const g = new THREE.Group();
+              for (let i = 0; i < 6; i++) {
+                const a = (i / 6) * Math.PI * 2;
+                const petal = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), new THREE.MeshStandardMaterial({ color: [0xFF69B4, 0xFFB6C1, 0xFF1493, 0xFFD700, 0xFF6347, 0xDA70D6][i], roughness: 0.5 }));
+                petal.position.set(Math.cos(a) * 0.25, 0, Math.sin(a) * 0.25);
+                petal.scale.set(1, 0.5, 1);
+                g.add(petal);
+              }
+              hatAnchor.add(g); mesh = g; break;
+            }
+            case 'hat_beret': {
+              const beret = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat);
+              beret.scale.set(1.2, 0.5, 1.2);
+              hatAnchor.add(beret); mesh = beret; break;
+            }
+            case 'back_leaf': {
+              const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), mat);
+              leaf.scale.set(0.8, 1.0, 0.3);
+              backAnchor.add(leaf); mesh = leaf; break;
+            }
+            case 'back_shell': {
+              const shell = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), mat);
+              shell.scale.set(1, 0.8, 0.7);
+              backAnchor.add(shell); mesh = shell; break;
+            }
+            case 'back_wings': {
+              const g = new THREE.Group();
+              const wingMat = new THREE.MeshStandardMaterial({ color: 0xE0FFFF, transparent: true, opacity: 0.5, roughness: 0.2, side: THREE.DoubleSide });
+              for (const side of [-1, 1]) {
+                const wing = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.7), wingMat);
+                wing.position.set(side * 0.35, 0.15, 0);
+                wing.rotation.y = side * 0.3;
+                g.add(wing);
+              }
+              backAnchor.add(g); mesh = g; break;
+            }
+            case 'back_jetpack': {
+              const body2 = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.35, 0.15), mat);
+              const t1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.15, 8), new THREE.MeshStandardMaterial({ color: 0x333333 }));
+              t1.position.set(-0.08, -0.22, 0);
+              const t2 = t1.clone(); t2.position.x = 0.08;
+              const g = new THREE.Group(); g.add(body2, t1, t2);
+              backAnchor.add(g); mesh = g; break;
+            }
+            case 'face_glasses': {
+              const g = new THREE.Group();
+              const lensMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.1, metalness: 0.8 });
+              for (const side of [-1, 1]) {
+                const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.02, 12), lensMat);
+                lens.rotation.x = Math.PI / 2;
+                lens.position.set(side * 0.12, 0, 0);
+                g.add(lens);
+              }
+              const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.015, 0.015), lensMat);
+              g.add(bridge);
+              faceAnchor.add(g); mesh = g; break;
+            }
+            case 'face_monocle': {
+              const rim = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.012, 8, 16), new THREE.MeshStandardMaterial({ color: 0xC0C0C0, metalness: 0.8, roughness: 0.2 }));
+              rim.rotation.x = Math.PI / 2;
+              rim.position.set(0.12, 0, 0);
+              const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.3, 4), new THREE.MeshStandardMaterial({ color: 0xC0C0C0, metalness: 0.7 }));
+              chain.position.set(0.12, -0.15, 0);
+              const g = new THREE.Group(); g.add(rim, chain);
+              faceAnchor.add(g); mesh = g; break;
+            }
+            case 'face_mask': {
+              const mask = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.12, 0.06), mat);
+              mask.position.set(0, -0.05, 0.02);
+              faceAnchor.add(mask); mesh = mask; break;
+            }
+            case 'face_scuba': {
+              const g = new THREE.Group();
+              const glass2 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.06), new THREE.MeshStandardMaterial({ color: 0x4169E1, transparent: true, opacity: 0.6, roughness: 0.1 }));
+              const strap = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.015, 6, 16), new THREE.MeshStandardMaterial({ color: 0x333333 }));
+              strap.rotation.y = Math.PI / 2;
+              g.add(glass2, strap);
+              faceAnchor.add(g); mesh = g; break;
+            }
+            case 'cape_red': case 'cape_blue': case 'cape_shadow': case 'cape_rainbow': {
+              const capeMat = new THREE.MeshStandardMaterial({ color: item.color, roughness: 0.6, side: THREE.DoubleSide });
+              const cape = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.8), capeMat);
+              cape.position.set(0, -0.1, -0.1);
+              cape.rotation.x = 0.15;
+              capeAnchor.add(cape); mesh = cape; break;
+            }
+            case 'special_aura': case 'special_fire': case 'special_ice': case 'special_lightning': {
+              const auraMat = new THREE.MeshBasicMaterial({ color: item.color, transparent: true, opacity: 0.15, side: THREE.DoubleSide });
+              const aura = new THREE.Mesh(new THREE.SphereGeometry(1.2, 16, 12), auraMat);
+              aura.userData.isAura = true;
+              auraAnchor.add(aura); mesh = aura; break;
+            }
+          }
+        }
+      }
+
+      applyAccessories();
+
       bodyVisual.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       placeModel('ant', bodyVisual, { width: 2.58, clip: 'idle', previous: bodyVisual.children.filter((part) => part !== carryAnchor) });
 
@@ -7145,7 +7623,7 @@ THE SOFTWARE.
       const ecoGroup = new THREE.Group();
       scene.add(ecoGroup);
 
-      // A) Mariquitas (Aliadas / Bonus de velocidad)
+      // A - Mariquitas: Aliadas / Bonus de velocidad
       const ladybugs = [];
       const ladyMat = new THREE.MeshStandardMaterial({ color: 0xe62020, roughness: 0.18, metalness: 0.3 });
       const blackGlossMat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.2, metalness: 0.25 });
@@ -7180,7 +7658,7 @@ THE SOFTWARE.
         ladybugs.push({ group: lb, ...cfg, angle: idx * 2, cooldown: 0, flying: false, flyTime: 0, wingL, wingR });
       });
 
-      // B) Mariposas y Abejas ambientales sobre las flores
+      // B - Mariposas y Abejas ambientales sobre las flores
       const flyers = [];
       const bColors = [0xff66c4, 0x4cc9f0, 0xffd166, 0xb5179e];
       for (let i = 0; i < 10; i++) {
@@ -7214,7 +7692,7 @@ THE SOFTWARE.
         placeModel(isDragonfly ? 'dragonfly' : isBee ? 'bee' : 'butterfly', fGroup, { width: isDragonfly ? 2.8 : isBee ? 1.65 : 2.35, ground: -0.21, shadow: false, clip: 'fly' });
       }
 
-      // C) Sapo Gigante en su Charco (esquina del parque)
+      // C - Sapo Gigante en su Charco, esquina del parque
       const toadPos = new THREE.Vector3(-42, 0, 34);
       const waterMat = new THREE.MeshStandardMaterial({
         color: 0x3b9eff, roughness: 0.22, metalness: 0.07, transparent: true, opacity: 0.94, depthWrite: false
@@ -7955,10 +8433,15 @@ THE SOFTWARE.
         deliveredCrumbs = Math.min(TARGET_CRUMBS, deliveredCrumbs + 1);
         if (golden) recordSticker('gold');
         SFX.deliver();
+        const coinReward = golden ? 5 : 2;
+        addCoins(coinReward);
         spawnFloatingText('+1 Miga', anthillPos, '#83ff66');
+        spawnFloatingText('+' + coinReward + ' 🍃', anthillPos, '#d3ed90');
         showToast(`${golden ? '¡Miga dorada entregada!' : '¡Miga entregada!'} (${deliveredCrumbs}/${TARGET_CRUMBS})`);
         if (justFinished && !freeExplore) {
           recordSticker('victory');
+          addCoins(10);
+          showToast('¡Recompensa bonus: +10 🍃!');
           startWelcome();
         } else if (justFinished) showToast('¡Diez migas entregadas! Sigue explorando el jardín.');
       }
@@ -9167,8 +9650,119 @@ THE SOFTWARE.
       document.getElementById('btn-controls').addEventListener('click', () => controlsModal.classList.remove('hidden'));
       document.getElementById('btn-close-controls').addEventListener('click', () => controlsModal.classList.add('hidden'));
 
+      document.getElementById('btn-shop').addEventListener('click', openShop);
+      document.getElementById('btn-close-shop').addEventListener('click', closeShop);
+      document.getElementById('btn-settings').addEventListener('click', openSettings);
+      document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
+
+      document.getElementById('shop-tabs').addEventListener('click', (e) => {
+        if (e.target.classList.contains('shop-tab')) {
+          document.querySelectorAll('.shop-tab').forEach(t => t.classList.remove('active'));
+          e.target.classList.add('active');
+          currentShopTab = e.target.dataset.tab;
+          updateShopUI();
+        }
+      });
+
+      const settingCameraSens = document.getElementById('setting-camera-sens');
+      const settingCameraVal = document.getElementById('setting-camera-val');
+      const settingMusicVol = document.getElementById('setting-music-vol');
+      const settingMusicVal = document.getElementById('setting-music-val');
+      const settingFxVol = document.getElementById('setting-fx-vol');
+      const settingFxVal = document.getElementById('setting-fx-val');
+      const settingBloom = document.getElementById('setting-bloom');
+      const settingFog = document.getElementById('setting-fog');
+      const settingDust = document.getElementById('setting-dust');
+
+      settingCameraSens.addEventListener('input', () => {
+        settingCameraVal.textContent = settingCameraSens.value;
+        touchSensitivity = parseFloat(settingCameraSens.value);
+        try { localStorage.setItem('hormiga-touch-sensitivity-v1', touchSensitivity); } catch(e) {}
+      });
+      settingMusicVol.addEventListener('input', () => {
+        settingMusicVal.textContent = settingMusicVol.value;
+        try { localStorage.setItem('hormiga-music-vol', settingMusicVol.value); } catch(e) {}
+      });
+      settingFxVol.addEventListener('input', () => {
+        settingFxVal.textContent = settingFxVol.value;
+        try { localStorage.setItem('hormiga-fx-vol', settingFxVol.value); } catch(e) {}
+      });
+      settingBloom.addEventListener('click', () => {
+        settingBloom.classList.toggle('active');
+        if (typeof bloomPass !== 'undefined') bloomPass.enabled = settingBloom.classList.contains('active');
+        try { localStorage.setItem('hormiga-bloom', settingBloom.classList.contains('active')); } catch(e) {}
+      });
+      settingFog.addEventListener('click', () => {
+        settingFog.classList.toggle('active');
+        if (typeof scene !== 'undefined' && scene.fog) {
+          scene.fog.density = settingFog.classList.contains('active') ? 0.008 : 0;
+        }
+        try { localStorage.setItem('hormiga-fog', settingFog.classList.contains('active')); } catch(e) {}
+      });
+      settingDust.addEventListener('click', () => {
+        settingDust.classList.toggle('active');
+        try { localStorage.setItem('hormiga-dust', settingDust.classList.contains('active')); } catch(e) {}
+      });
+
+      try {
+        const savedMusicVol = localStorage.getItem('hormiga-music-vol');
+        if (savedMusicVol) { settingMusicVol.value = savedMusicVol; settingMusicVal.textContent = savedMusicVol; }
+        const savedFxVol = localStorage.getItem('hormiga-fx-vol');
+        if (savedFxVol) { settingFxVol.value = savedFxVol; settingFxVal.textContent = savedFxVol; }
+        const savedBloom = localStorage.getItem('hormiga-bloom');
+        if (savedBloom === 'false') settingBloom.classList.remove('active');
+        const savedFog = localStorage.getItem('hormiga-fog');
+        if (savedFog === 'false') settingFog.classList.remove('active');
+        const savedDust = localStorage.getItem('hormiga-dust');
+        if (savedDust === 'false') settingDust.classList.remove('active');
+      } catch(e) {}
+
+      // --- MENU DE PAUSA ---
+      let isPaused = false;
+      const pauseMenu = document.getElementById('pause-menu');
+
+      function pauseGame() {
+        if (gameState !== 'PLAYING' || isPaused) return;
+        isPaused = true;
+        pauseMenu.classList.remove('hidden');
+        document.getElementById('pause-crumbs').textContent = deliveredCrumbs + '/' + TARGET_CRUMBS;
+        document.getElementById('pause-time').textContent = formatTime(timeLeft);
+        document.getElementById('pause-lives').textContent = '❤️'.repeat(pState.lives) || '💀';
+        document.getElementById('pause-coins').textContent = '🍃 ' + playerCoins;
+        if (document.pointerLockElement) document.exitPointerLock();
+      }
+
+      function resumeGame() {
+        if (!isPaused) return;
+        isPaused = false;
+        pauseMenu.classList.add('hidden');
+        if (!coarsePointer.matches && !document.body.classList.contains('touch-controls-enabled')) tryPointerLock();
+      }
+
+      document.getElementById('btn-resume').addEventListener('click', resumeGame);
+      document.getElementById('btn-pause-settings').addEventListener('click', () => {
+        pauseMenu.classList.add('hidden');
+        openSettings();
+      });
+      document.getElementById('btn-pause-menu').addEventListener('click', () => {
+        isPaused = false;
+        pauseMenu.classList.add('hidden');
+        if (currentHive) resetPlayer();
+        gameState = 'MENU';
+        menuScreen.classList.remove('hidden');
+        hud.classList.add('hidden');
+      });
+
       window.addEventListener('keydown', (e) => {
-        if (expeditionModal || gameState !== 'PLAYING') return;
+        if (e.code === 'Escape' || e.code === 'KeyP') {
+          if (gameState === 'PLAYING' && !expeditionModal) {
+            if (isPaused) resumeGame(); else pauseGame();
+          } else if (isPaused) {
+            resumeGame();
+          }
+          return;
+        }
+        if (expeditionModal || gameState !== 'PLAYING' || isPaused) return;
         switch (e.code) {
           case 'KeyW': case 'ArrowUp': input.forward = true; break;
           case 'KeyS': case 'ArrowDown': input.backward = true; break;
@@ -9425,6 +10019,7 @@ THE SOFTWARE.
         if (document.hidden) return;
         updateExpeditionAmbience();
         if (expeditionModal) { renderGarden(); return; }
+        if (isPaused) { renderGarden(); return; }
         const dt = Math.min(frameTime, 0.05);
         pickupPose = Math.max(0, pickupPose - dt);
         if (gameState === 'PLAYING') updateTouchCamera(dt);
@@ -9439,6 +10034,13 @@ THE SOFTWARE.
         antennae.forEach((antenna, index) => {
           antenna.rotation.x = Math.sin(elapsed * 3.6 + index) * 0.12;
           antenna.rotation.z = Math.sin(elapsed * 2.7 + index * 1.8) * 0.085;
+        });
+        auraAnchor.children.forEach(child => {
+          if (child.userData.isAura) {
+            child.rotation.y = elapsed * 0.5;
+            child.scale.setScalar(1 + Math.sin(elapsed * 2) * 0.05);
+            if (child.material) child.material.opacity = 0.1 + Math.sin(elapsed * 3) * 0.05;
+          }
         });
         if (gameState === 'PLAYING' && (hiveClimb || currentHive)) {
           updateHiveVisit(dt, elapsed);
