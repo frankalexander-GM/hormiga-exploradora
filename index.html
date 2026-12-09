@@ -7431,32 +7431,171 @@ THE SOFTWARE.
         body.name = spec.name;
         
         if (spec.key === 'plant') {
-          const plantMat = new THREE.MeshStandardMaterial({ color: spec.bodyColor, roughness: 0.7 });
-          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 1.8, 8), plantMat);
-          stem.position.y = 0.9;
-          const trapBase = new THREE.Mesh(new THREE.SphereGeometry(0.8, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), plantMat);
-          trapBase.position.y = 1.8;
-          trapBase.scale.set(1, 0.6, 1);
+          // Tallo grueso y orgánico con segmentos
+          const stemMat = new THREE.MeshStandardMaterial({ 
+            color: 0x2d5016, 
+            roughness: 0.8,
+            metalness: 0.1
+          });
           
-          const jawMat = new THREE.MeshStandardMaterial({ color: 0x8b1a1a, roughness: 0.5 });
-          const jawL = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6, 0, Math.PI, 0, Math.PI / 2), jawMat);
-          jawL.position.set(-0.4, 1.9, 0.3);
-          jawL.rotation.z = 0.3;
-          const jawR = jawL.clone();
-          jawR.position.set(0.4, 1.9, 0.3);
-          jawR.rotation.z = -0.3;
+          // Base bulbosa
+          const baseBulb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.6, 12, 10),
+            stemMat
+          );
+          baseBulb.position.y = 0.3;
+          baseBulb.scale.set(1, 0.7, 1);
           
-          for (let i = 0; i < 6; i++) {
-            const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.25, 6), jawMat);
-            const ang = (i / 6) * Math.PI;
-            tooth.position.set(Math.cos(ang) * 0.6, 2.0, Math.sin(ang) * 0.6);
-            tooth.rotation.x = Math.PI;
-            body.add(tooth);
+          // Tallo segmentado
+          const stemSegments = [];
+          for (let i = 0; i < 4; i++) {
+            const segment = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.18 - i * 0.02, 0.2 - i * 0.02, 0.5, 8),
+              stemMat
+            );
+            segment.position.y = 0.6 + i * 0.5;
+            stemSegments.push(segment);
           }
           
-          body.add(stem, trapBase, jawL, jawR);
+          // Cabeza de la planta carnívora
+          const headGroup = new THREE.Group();
+          headGroup.position.y = 2.6;
+          
+          // Material de la cabeza con gradiente
+          const headCanvas = document.createElement('canvas');
+          headCanvas.width = 256;
+          headCanvas.height = 256;
+          const headCtx = headCanvas.getContext('2d');
+          const headGradient = headCtx.createRadialGradient(128, 128, 20, 128, 128, 128);
+          headGradient.addColorStop(0, '#8b1a1a');
+          headGradient.addColorStop(0.5, '#6b2d2d');
+          headGradient.addColorStop(1, '#4a1f1f');
+          headCtx.fillStyle = headGradient;
+          headCtx.fillRect(0, 0, 256, 256);
+          const headTexture = new THREE.CanvasTexture(headCanvas);
+          
+          const headMat = new THREE.MeshStandardMaterial({ 
+            map: headTexture,
+            roughness: 0.6,
+            metalness: 0.2
+          });
+          
+          // Lóbulo izquierdo de la trampa
+          const jawL = new THREE.Group();
+          const lobeL = new THREE.Mesh(
+            new THREE.SphereGeometry(0.7, 16, 12, 0, Math.PI, 0, Math.PI * 0.6),
+            headMat
+          );
+          lobeL.scale.set(1, 0.8, 0.9);
+          jawL.add(lobeL);
+          
+          // Dientes del lóbulo izquierdo
+          for (let i = 0; i < 8; i++) {
+            const tooth = new THREE.Mesh(
+              new THREE.ConeGeometry(0.06, 0.35, 6),
+              new THREE.MeshStandardMaterial({ color: 0xffeedd, roughness: 0.3 })
+            );
+            const angle = (i / 8) * Math.PI;
+            tooth.position.set(
+              Math.cos(angle) * 0.65,
+              -0.1,
+              Math.sin(angle) * 0.6
+            );
+            tooth.rotation.x = Math.PI;
+            tooth.rotation.z = -0.2;
+            jawL.add(tooth);
+          }
+          
+          jawL.position.set(-0.35, 0, 0);
+          jawL.rotation.z = 0.15;
+          
+          // Lóbulo derecho de la trampa
+          const jawR = new THREE.Group();
+          const lobeR = new THREE.Mesh(
+            new THREE.SphereGeometry(0.7, 16, 12, Math.PI, Math.PI, 0, Math.PI * 0.6),
+            headMat
+          );
+          lobeR.scale.set(1, 0.8, 0.9);
+          jawR.add(lobeR);
+          
+          // Dientes del lóbulo derecho
+          for (let i = 0; i < 8; i++) {
+            const tooth = new THREE.Mesh(
+              new THREE.ConeGeometry(0.06, 0.35, 6),
+              new THREE.MeshStandardMaterial({ color: 0xffeedd, roughness: 0.3 })
+            );
+            const angle = (i / 8) * Math.PI;
+            tooth.position.set(
+              Math.cos(angle) * 0.65,
+              -0.1,
+              Math.sin(angle) * 0.6
+            );
+            tooth.rotation.x = Math.PI;
+            tooth.rotation.z = 0.2;
+            jawR.add(tooth);
+          }
+          
+          jawR.position.set(0.35, 0, 0);
+          jawR.rotation.z = -0.15;
+          
+          // Pelos desencadenantes dentro de la trampa
+          const triggerMat = new THREE.MeshStandardMaterial({ 
+            color: 0xff6b6b, 
+            roughness: 0.4,
+            emissive: 0x331111,
+            emissiveIntensity: 0.3
+          });
+          for (let i = 0; i < 6; i++) {
+            const hair = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.015, 0.02, 0.25, 6),
+              triggerMat
+            );
+            const angle = (i / 6) * Math.PI * 2;
+            hair.position.set(
+              Math.cos(angle) * 0.3,
+              -0.15,
+              Math.sin(angle) * 0.25
+            );
+            hair.rotation.x = -0.3;
+            headGroup.add(hair);
+          }
+          
+          // Interior de la trampa (lengua/baba)
+          const tongueMat = new THREE.MeshStandardMaterial({
+            color: 0xcc3333,
+            roughness: 0.3,
+            metalness: 0.4
+          });
+          const tongue = new THREE.Mesh(
+            new THREE.SphereGeometry(0.25, 10, 8),
+            tongueMat
+          );
+          tongue.position.set(0, -0.2, 0.1);
+          tongue.scale.set(1, 0.5, 1.2);
+          headGroup.add(tongue);
+          
+          headGroup.add(jawL, jawR);
+          
+          // Hojas decorativas alrededor del tallo
+          for (let i = 0; i < 3; i++) {
+            const leaf = new THREE.Mesh(
+              new THREE.PlaneGeometry(0.8, 1.2),
+              new THREE.MeshStandardMaterial({ 
+                color: 0x3d6b1f,
+                roughness: 0.7,
+                side: THREE.DoubleSide
+              })
+            );
+            leaf.position.y = 0.8 + i * 0.6;
+            leaf.rotation.y = (i / 3) * Math.PI * 2;
+            leaf.rotation.x = 0.4;
+            body.add(leaf);
+          }
+          
+          body.add(baseBulb, ...stemSegments, headGroup);
           body.userData.jawL = jawL;
           body.userData.jawR = jawR;
+          body.userData.headGroup = headGroup;
         } else {
           const fallback = new THREE.Mesh(detailSphere, new THREE.MeshStandardMaterial({ color: spec.bodyColor, roughness: 0.54 }));
           fallback.scale.set(0.6, 0.52, 1.25);
@@ -7506,6 +7645,20 @@ THE SOFTWARE.
                             enemy.phase === 'strike' ? 0.1 : 0.3;
             body.userData.jawL.rotation.z = jawAngle;
             body.userData.jawR.rotation.z = -jawAngle;
+            
+            // Movimiento orgánico de la cabeza
+            if (body.userData.headGroup) {
+              const sway = enemy.phase === 'warning' ? 0.08 : 0.03;
+              body.userData.headGroup.rotation.x = Math.sin(enemy.timer * 2) * sway;
+              body.userData.headGroup.rotation.z = Math.cos(enemy.timer * 1.5) * sway * 0.6;
+              
+              // Pulso de la "lengua" interior cuando está en alerta
+              const tongue = body.userData.headGroup.children.find(c => c.geometry?.type === 'SphereGeometry' && c.position.y < 0);
+              if (tongue) {
+                const pulse = enemy.phase === 'warning' ? 1 + Math.sin(enemy.timer * 8) * 0.15 : 1;
+                tongue.scale.set(pulse, 0.5, pulse * 1.2);
+              }
+            }
           }
           
           if (enemy.phase === 'waiting') {
