@@ -12,7 +12,7 @@ Para ejecutarlo localmente, abre una terminal en esta carpeta y ejecuta:
 python -m http.server 8080
 ```
 
-Después abre http://localhost:8080 en el navegador. Es necesario servir juntos `index.html` y `garden-models.json`. El juego utiliza bibliotecas y fuentes externas, por lo que requiere conexión a internet.
+Después abre http://localhost:8080 en el navegador. Es necesario servir juntos `index.html`, `garden-models.json` y las carpetas `models/`, `textures/` y `vendor/`. El juego utiliza bibliotecas y fuentes externas, por lo que requiere conexión a internet.
 
 ## Controles
 
@@ -29,6 +29,15 @@ Las misiones, objetos encontrados y mejoras se guardan en el mismo navegador med
 
 - `index.html`: interfaz, lógica, sonidos y mundo 3D.
 - `garden-models.json`: geometrías, animaciones y texturas de los modelos.
+- `models/`: modelos 3D con texturas, incluidos árboles y hongos.
+- `textures/`: panorama del bosque y texturas del suelo.
+- `vendor/`: cargadores de texturas comprimidas y del panorama.
 - `CREDITS.md`: atribuciones y licencias de los recursos externos.
 
 Los controles, misiones, guardado y diseños móviles se comprobaron en navegador con entrada táctil simulada; el rendimiento en teléfonos físicos puede variar.
+
+## Bosque y terreno
+
+El mapa incluye un bosque de árboles gigantes, hongos texturizados y un arroyo de curvas amplias que rodea el terreno. La cámara permanece cerca de la hormiga. Los árboles cambian de nivel de detalle según la distancia y el suelo se dibuja por sectores.
+
+El suelo combina musgo, hojas y tierra con lomas y depresiones reales. La hormiga sigue su altura y se inclina con las pendientes. Hay seis charcos fuera de los caminos; el agua del perímetro y de los charcos impide el paso sin causar daño. Los reflejos muestran únicamente el paisaje de fondo.
