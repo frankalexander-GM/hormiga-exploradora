@@ -6042,6 +6042,7 @@ THE SOFTWARE.
       const animatedBounds = new THREE.Sphere();
 
       function placeModel(key, parent, options) {
+        if (/^(grass|fern|clover|flower)/i.test(key)) parent.userData.redistributePlant = true;
         const placement = { key, parent, options, previous: options.previous ?? parent.children.slice() };
         const model = loadedGardenModels.get(key);
         if (model) mountModel(placement, model);
@@ -6818,8 +6819,10 @@ THE SOFTWARE.
         flower.position.set(fx, 0, fz);
         worldGroup.add(flower);
         placeModel(`flower${i % 3}`, flower, { height: 3.35 + (i % 4) * 0.24, angle: i * 2.4, shadow: false, decorative: true });
+        flower.userData.redistributePlant = true;
         swayingPlants.push({ obj: flower, phase: Math.random() * 6, amp: 0.04 });
         flowerLocations.push(new THREE.Vector3(fx, 4.5, fz));
+        flower.userData.flowerAnchor = flowerLocations[flowerLocations.length - 1];
       }
 
       for (let i = 0; i < 26; i++) {
@@ -6840,6 +6843,7 @@ THE SOFTWARE.
         cluster.position.set(gx, 0, gz);
         worldGroup.add(cluster);
         placeModel(i % 4 === 0 ? 'fern' : 'grassTall', cluster, { height: 3.6 + (i % 4) * 0.72, angle: i * 2.4 });
+        cluster.userData.redistributePlant = true;
         swayingPlants.push({ obj: cluster, phase: Math.random() * 6, amp: 0.05 });
       }
 
@@ -6921,6 +6925,7 @@ THE SOFTWARE.
         clover.add(stem);
         clover.position.set(cx, 0, cz);
         worldGroup.add(clover);
+        clover.userData.redistributePlant = true;
       }
 
       for (let i = 0; i < 15; i++) {
@@ -6998,6 +7003,7 @@ THE SOFTWARE.
         }
         tallGrass.position.set(gx, 0, gz);
         worldGroup.add(tallGrass);
+        tallGrass.userData.redistributePlant = true;
         swayingPlants.push({ obj: tallGrass, phase: Math.random() * 6, amp: 0.06 });
       }
 
@@ -7042,6 +7048,7 @@ THE SOFTWARE.
         }
         fern.position.set(fx, 0, fz);
         worldGroup.add(fern);
+        fern.userData.redistributePlant = true;
         swayingPlants.push({ obj: fern, phase: Math.random() * 6, amp: 0.03 });
       }
 
@@ -7079,6 +7086,7 @@ THE SOFTWARE.
         }
         dandy.position.set(dx, 0, dz);
         worldGroup.add(dandy);
+        dandy.userData.redistributePlant = true;
         swayingPlants.push({ obj: dandy, phase: Math.random() * 6, amp: 0.05 });
       }
 
@@ -7161,6 +7169,7 @@ THE SOFTWARE.
         }
         fern.position.set(fx, 0, fz);
         worldGroup.add(fern);
+        fern.userData.redistributePlant = true;
         swayingPlants.push({ obj: fern, phase: Math.random() * 6, amp: 0.035 });
       }
 
@@ -7182,6 +7191,7 @@ THE SOFTWARE.
         }
         tallGrass.position.set(gx, 0, gz);
         worldGroup.add(tallGrass);
+        tallGrass.userData.redistributePlant = true;
         swayingPlants.push({ obj: tallGrass, phase: Math.random() * 6, amp: 0.07 });
       }
 
@@ -7217,6 +7227,7 @@ THE SOFTWARE.
         flower.add(center);
         flower.position.set(fx, 0, fz);
         worldGroup.add(flower);
+        flower.userData.redistributePlant = true;
         swayingPlants.push({ obj: flower, phase: Math.random() * 6, amp: 0.04 });
       }
 
@@ -7256,6 +7267,7 @@ THE SOFTWARE.
         clover.add(stem);
         clover.position.set(cx, 0, cz);
         worldGroup.add(clover);
+        clover.userData.redistributePlant = true;
       }
 
       // --- LETREROS FLOTANTES 3D Y TEXTOS EMERGENTES ---
@@ -11799,8 +11811,78 @@ THE SOFTWARE.
         }catch(error){container.dataset.woodlandGround='fallback';console.error('Suelo del bosque:',error);}
       }
 
+
+      // Move existing plants only: keep all meshes, instance counts and quality budgets.
+      const vegetationWalkways = [
+        [[0,18],[0,4]], [[0,8],[70,-3]], [[0,8],[-22,-24]], [[0,14],[-32,34]],
+        ...hiveSites.map(h => [[0,12],[h.x,h.z+4.9]])
+      ];
+      function vegetationSpotClear(x,z,padding=2){
+        if(!insideTerrain(x,z)||!dryGardenPosition(x,z))return false;
+        if(Math.hypot(x,z-4)<17+padding||Math.hypot(x,z-18)<9+padding)return false;
+        if(x>-51-padding&&x<21+padding&&z>-51-padding&&z<3+padding)return false;
+        if(Math.hypot(x-toadPos.x,z-toadPos.z)<15+padding)return false;
+        if(hiveSites.some(h=>Math.hypot(x-h.x,z-h.z)<9+padding))return false;
+        if(terrainPuddles.some(p=>Math.hypot(x-p.x,z-p.z)<p.radius+4+padding))return false;
+        if(obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.radius+padding))return false;
+        if(crumbs.some(c=>Math.hypot(x-c.position.x,z-c.position.z)<2+padding))return false;
+        if(x>80&&forestTrailDistance(x,z)<6+padding)return false;
+        if(vegetationWalkways.some(([a,b])=>shoreSegmentDistanceSq(x,z,{x:a[0],z:a[1]},{x:b[0],z:b[1]})<(4+padding)**2))return false;
+        return !riverShoreEdges.some(e=>shoreSegmentDistanceSq(x,z,e.a,e.b)<(5+padding)**2);
+      }
+      function redistributeExistingVegetation(){
+        let seed=31927;
+        const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+        const plants=worldGroup.children.filter(o=>o.userData.redistributePlant&&insideTerrain(o.position.x,o.position.z));
+        const occupied=[];
+        plants.forEach((plant,index)=>{
+          // Leave the garden airy; spread most of its former undergrowth across the larger forest.
+          const garden=index%5<2;
+          let best=null,bestSpacing=-1;
+          for(let attempt=0;attempt<160;attempt++){
+            const x=garden?-87+random()*167:98+random()*224,z=garden?-87+random()*174:-129+random()*258;
+            if(!vegetationSpotClear(x,z,3))continue;
+            const spacing=occupied.reduce((d,p)=>Math.min(d,(x-p.x)**2+(z-p.z)**2),144);
+            if(spacing>bestSpacing){best={x,z};bestSpacing=spacing;}
+            if(spacing>=100)break;
+          }
+          if(!best)return;
+          const offset=plant.position.y-terrainHeight(plant.position.x,plant.position.z);
+          plant.position.set(best.x,terrainHeight(best.x,best.z)+offset,best.z);
+          if(plant.userData.flowerAnchor){plant.userData.flowerAnchor.x=best.x;plant.userData.flowerAnchor.z=best.z;}
+          occupied.push(best);
+        });
+        const matrix=new THREE.Matrix4(),point=new THREE.Vector3(),box=new THREE.Box3();
+        grassTiles.forEach((tile,index)=>{
+          // Retain the same small instanced batches, separated into meadow pockets.
+          let cx=-78+(index%7)*64,cz=-116+Math.floor(index/7)*38;
+          const originX=cx,originZ=cz;
+          for(let attempt=0;!vegetationSpotClear(cx,cz,5)&&attempt<240;attempt++){
+            const radius=12+attempt*.25;cx=originX+(random()-.5)*radius*2;cz=originZ+(random()-.5)*radius*2;
+          }
+          box.makeEmpty();
+          for(let i=0;i<tile.count;i++){
+            tile.mesh.getMatrixAt(i,matrix);
+            let chosen=null;
+            for(let attempt=0;attempt<200;attempt++){
+              const radius=attempt<100?14:25,x=cx+(random()-.5)*radius*2,z=cz+(random()-.5)*radius*2;
+              if(vegetationSpotClear(x,z,.8)){chosen={x,z};break;}
+            }
+            // Rare fully occupied sector: keep the instance, relocate to an open planted clearing.
+            if(!chosen)chosen=occupied[index%occupied.length];
+            if(chosen){matrix.elements[12]=chosen.x;matrix.elements[13]=terrainHeight(chosen.x,chosen.z)+.035;matrix.elements[14]=chosen.z;tile.mesh.setMatrixAt(i,matrix);}
+            point.setFromMatrixPosition(matrix);box.expandByPoint(point);
+          }
+          tile.mesh.instanceMatrix.needsUpdate=true;
+          box.expandByScalar(2);tile.mesh.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
+          tile.mesh.frustumCulled=false; // The existing per-sector visibility check uses the updated world bound.
+        });
+        closeViewBounds=new WeakMap();container.dataset.vegetationLayout='redistributed';
+      }
+
       createAntHomeEntrance();
       initializeTerrain();
+      redistributeExistingVegetation();
       loadRealisticMushrooms();
       loadNaturalTrees();
       loadWoodlandGround();
