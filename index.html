@@ -6042,7 +6042,7 @@ THE SOFTWARE.
       const animatedBounds = new THREE.Sphere();
 
       function placeModel(key, parent, options) {
-        if (/^(grass|fern|clover|flower)/i.test(key)) parent.userData.redistributePlant = true;
+        if (/^(grass|fern|clover|flower)/i.test(key)) { parent.userData.redistributePlant = true; parent.userData.plantKind = key; }
         const placement = { key, parent, options, previous: options.previous ?? parent.children.slice() };
         const model = loadedGardenModels.get(key);
         if (model) mountModel(placement, model);
@@ -6082,6 +6082,7 @@ THE SOFTWARE.
       function mountModel(placement, asset) {
         const { key, parent, options, previous } = placement;
         if (options.celebrant && !parent.parent) return;
+        if (/^(fern|grassTall|grassShort|clover)$/.test(key)) { mountWoodlandPlant(parent,key,options,previous); return; }
         const playerModel = key === 'ant' && !options.celebrant && !options.npc;
         const root = asset.animations.length ? THREE.SkeletonUtils.clone(asset.scene) : asset.scene.clone(true);
         if (playerModel) root.traverse(part => {
@@ -6107,6 +6108,7 @@ THE SOFTWARE.
         root.traverse((part) => {
           if (!part.isMesh) return;
           if (['ladybug','bee','beetle','dragonfly'].includes(key)) part.material=Array.isArray(part.material)?part.material.map(m=>finishInsectMaterial(key,m)):finishInsectMaterial(key,part.material);
+          if (/^flower/.test(key)) part.material = Array.isArray(part.material) ? part.material.map(woodlandFlowerMaterial) : woodlandFlowerMaterial(part.material);
           if (key === 'trainer') {
             part.material = part.material.clone();
             part.material.color.setHex(part.material.name === '1A1A1A' ? 0x36746b : 0xeee5cc);
@@ -6819,7 +6821,7 @@ THE SOFTWARE.
         flower.position.set(fx, 0, fz);
         worldGroup.add(flower);
         placeModel(`flower${i % 3}`, flower, { height: 3.35 + (i % 4) * 0.24, angle: i * 2.4, shadow: false, decorative: true });
-        flower.userData.redistributePlant = true;
+        flower.userData.redistributePlant = true; flower.userData.plantKind ||= 'flower';
         swayingPlants.push({ obj: flower, phase: Math.random() * 6, amp: 0.04 });
         flowerLocations.push(new THREE.Vector3(fx, 4.5, fz));
         flower.userData.flowerAnchor = flowerLocations[flowerLocations.length - 1];
@@ -6925,7 +6927,7 @@ THE SOFTWARE.
         clover.add(stem);
         clover.position.set(cx, 0, cz);
         worldGroup.add(clover);
-        clover.userData.redistributePlant = true;
+        clover.userData.redistributePlant = true; clover.userData.plantKind ||= 'clover';
       }
 
       for (let i = 0; i < 15; i++) {
@@ -7003,7 +7005,7 @@ THE SOFTWARE.
         }
         tallGrass.position.set(gx, 0, gz);
         worldGroup.add(tallGrass);
-        tallGrass.userData.redistributePlant = true;
+        tallGrass.userData.redistributePlant = true; tallGrass.userData.plantKind ||= 'grassTall';
         swayingPlants.push({ obj: tallGrass, phase: Math.random() * 6, amp: 0.06 });
       }
 
@@ -7048,7 +7050,7 @@ THE SOFTWARE.
         }
         fern.position.set(fx, 0, fz);
         worldGroup.add(fern);
-        fern.userData.redistributePlant = true;
+        fern.userData.redistributePlant = true; fern.userData.plantKind ||= 'fern';
         swayingPlants.push({ obj: fern, phase: Math.random() * 6, amp: 0.03 });
       }
 
@@ -7086,7 +7088,7 @@ THE SOFTWARE.
         }
         dandy.position.set(dx, 0, dz);
         worldGroup.add(dandy);
-        dandy.userData.redistributePlant = true;
+        dandy.userData.redistributePlant = true; dandy.userData.plantKind ||= 'dandy';
         swayingPlants.push({ obj: dandy, phase: Math.random() * 6, amp: 0.05 });
       }
 
@@ -7169,7 +7171,7 @@ THE SOFTWARE.
         }
         fern.position.set(fx, 0, fz);
         worldGroup.add(fern);
-        fern.userData.redistributePlant = true;
+        fern.userData.redistributePlant = true; fern.userData.plantKind ||= 'fern';
         swayingPlants.push({ obj: fern, phase: Math.random() * 6, amp: 0.035 });
       }
 
@@ -7191,7 +7193,7 @@ THE SOFTWARE.
         }
         tallGrass.position.set(gx, 0, gz);
         worldGroup.add(tallGrass);
-        tallGrass.userData.redistributePlant = true;
+        tallGrass.userData.redistributePlant = true; tallGrass.userData.plantKind ||= 'grassTall';
         swayingPlants.push({ obj: tallGrass, phase: Math.random() * 6, amp: 0.07 });
       }
 
@@ -7227,7 +7229,7 @@ THE SOFTWARE.
         flower.add(center);
         flower.position.set(fx, 0, fz);
         worldGroup.add(flower);
-        flower.userData.redistributePlant = true;
+        flower.userData.redistributePlant = true; flower.userData.plantKind ||= 'flower';
         swayingPlants.push({ obj: flower, phase: Math.random() * 6, amp: 0.04 });
       }
 
@@ -7267,7 +7269,7 @@ THE SOFTWARE.
         clover.add(stem);
         clover.position.set(cx, 0, cz);
         worldGroup.add(clover);
-        clover.userData.redistributePlant = true;
+        clover.userData.redistributePlant = true; clover.userData.plantKind ||= 'clover';
       }
 
       // --- LETREROS FLOTANTES 3D Y TEXTOS EMERGENTES ---
@@ -11880,9 +11882,97 @@ THE SOFTWARE.
         closeViewBounds=new WeakMap();container.dataset.vegetationLayout='redistributed';
       }
 
+
+      const woodlandPlantShapes=new Map(),woodlandFlowerMaterials=new Map();
+      const woodlandLeafMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide,roughness:.96,metalness:0});
+      function woodlandFlowerMaterial(source){
+        if(woodlandFlowerMaterials.has(source))return woodlandFlowerMaterials.get(source);
+        const material=source.clone();material.roughness=.94;material.metalness=0;
+        material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+          float woodlandLuma=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+          diffuseColor.rgb=mix(vec3(woodlandLuma),diffuseColor.rgb,.67)*vec3(.70,.73,.61);`);};
+        woodlandFlowerMaterials.set(source,material);return material;
+      }
+      function woodlandPlantShape(kind){
+        if(woodlandPlantShapes.has(kind))return woodlandPlantShapes.get(kind);
+        const positions=[],colors=[],indices=[];
+        const base=new THREE.Color(0x354630).convertSRGBToLinear(),leaf=new THREE.Color(0x627747).convertSRGBToLinear(),tip=new THREE.Color(0x8b9560).convertSRGBToLinear(),dry=new THREE.Color(0x8b7853).convertSRGBToLinear();
+        function strip(points,widths,tint=leaf){
+          const start=positions.length/3;
+          points.forEach((p,i)=>{
+            const prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)],dx=next.x-prev.x,dz=next.z-prev.z,length=Math.hypot(dx,dz)||1;
+            for(const side of [-1,0,1]){
+              positions.push(p.x-dz/length*widths[i]*side,p.y+(side===0?widths[i]*.16:0),p.z+dx/length*widths[i]*side);
+              const c=tint.clone().lerp(i===0?base:tip,i===0?.35:i/(points.length-1)*.12).multiplyScalar(side===0?1.12:.86);
+              colors.push(c.r,c.g,c.b);
+            }
+            if(i){const n=start+(i-1)*3;indices.push(n,n+3,n+1,n+1,n+3,n+4,n+1,n+4,n+2,n+2,n+4,n+5);}
+          });
+        }
+        if(kind==='fern'){
+          for(let f=0;f<7;f++){
+            const angle=f*2.399,reach=.72+(f%3)*.13,height=.78+(f%2)*.16;
+            const at=t=>new THREE.Vector3(Math.cos(angle)*reach*t,.025+Math.sin(t*Math.PI*.68)*height,Math.sin(angle)*reach*t);
+            const stem=Array.from({length:9},(_,i)=>at(i/8));strip(stem,stem.map((_,i)=>.008*(1-i/10)),base);
+            for(let j=1;j<=10;j++){
+              const t=.1+j*.075,origin=at(t),length=(.05+.24*Math.sin(t*Math.PI))*(1-t*.5);
+              for(const side of [-1,1]){
+                const a=angle+side*1.08,pts=[],widths=[];
+                for(let k=0;k<=4;k++){const u=k/4;pts.push(new THREE.Vector3(origin.x+Math.cos(a)*length*u,origin.y+.045*Math.sin(u*Math.PI)-.075*u*u,origin.z+Math.sin(a)*length*u));widths.push(Math.sin(u*Math.PI)*length*.19*(k%2?.86:1));}
+                strip(pts,widths,f===6?leaf.clone().lerp(dry,.38):leaf);
+              }
+            }
+          }
+        }else if(kind==='clover'){
+          for(let i=0;i<3;i++){
+            const a=i*Math.PI*2/3,pts=[],widths=[];
+            for(let j=0;j<=6;j++){const t=j/6;pts.push(new THREE.Vector3(Math.cos(a)*(.03+t*.26),.12+.10*Math.sin(t*Math.PI)-.04*t,Math.sin(a)*(.03+t*.26)));widths.push(Math.sin(t*Math.PI)*.13);}
+            strip(pts,widths,leaf);
+          }
+        }else{
+          for(let b=0;b<11;b++){
+            const a=b*2.399,h=.45+(b%5)*.13,lean=.16+(b%3)*.11,pts=[],widths=[];
+            for(let j=0;j<=7;j++){const t=j/7;pts.push(new THREE.Vector3(Math.cos(a)*(.035+lean*t*t),h*(t-.18*t*t*t),Math.sin(a)*(.035+lean*t*t)));widths.push((.012+(b%3)*.005)*(1-t)**.8);}
+            strip(pts,widths,b%4===0?dry:leaf);
+          }
+        }
+        const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+        woodlandPlantShapes.set(kind,geometry);return geometry;
+      }
+      function mountWoodlandPlant(parent,key,options={},previous=parent.children.slice()){
+        const shape=key==='fern'?'fern':key==='clover'?'clover':'grass',geometry=woodlandPlantShape(shape);
+        const mesh=new THREE.Mesh(geometry,woodlandLeafMaterial);mesh.name='Modelo '+key;
+        const requested=options.height||2;
+        const height=shape==='fern'?THREE.MathUtils.clamp(requested*.64,.65,2.25):shape==='clover'?THREE.MathUtils.clamp(requested*.5,.22,.7):THREE.MathUtils.clamp(requested*.56,.35,2.5);
+        mesh.scale.setScalar(height/(geometry.boundingBox.max.y-geometry.boundingBox.min.y));
+        mesh.position.y=-geometry.boundingBox.min.y*mesh.scale.y;mesh.rotation.y=options.angle||0;mesh.receiveShadow=true;
+        previous.forEach(o=>o.removeFromParent());parent.add(mesh);parent.userData.woodlandPlant=true;
+        decorativeModels.push(mesh);closeViewBounds=new WeakMap();
+      }
+      function harmonizeWoodlandVegetation(){
+        // Existing pivots, quantities and placement stay intact; only their visual model changes.
+        const pending=new Set(modelPlacements.map(p=>p.parent));
+        for(const plant of worldGroup.children){
+          if(!plant.userData.redistributePlant)continue;
+          const kind=plant.userData.plantKind;
+          if(/^(fern|grassTall|clover)$/.test(kind)&&!pending.has(plant)){
+            const height=kind==='fern'?2.8:kind==='clover'?.9:3.4;
+            mountWoodlandPlant(plant,kind,{height,angle:plant.position.x*.17});
+          }else if(!pending.has(plant))plant.traverse(o=>{if(o.isMesh)o.material=Array.isArray(o.material)?o.material.map(woodlandFlowerMaterial):woodlandFlowerMaterial(o.material);});
+        }
+        // Olive shadows, mossy midtones and dry tips replace the bright lime ribbon grass.
+        const attr=bladeGeo.attributes.color,a=new THREE.Color(0x36472f).convertSRGBToLinear(),b=new THREE.Color(0x66774c).convertSRGBToLinear(),c=new THREE.Color(0x929469).convertSRGBToLinear(),color=new THREE.Color();
+        for(let i=0;i<attr.count;i++){const t=Math.floor(i/3)/8;color.copy(t<.35?a:b).lerp(t<.35?b:c,t<.35?t/.35:(t-.35)/.65).multiplyScalar(i%3===1?1:.83);attr.setXYZ(i,color.r,color.g,color.b);}
+        attr.needsUpdate=true;grassMat.roughness=meadowMat.roughness=.96;grassMat.metalness=meadowMat.metalness=0;
+        grassTiles.forEach(tile=>{for(let i=0;i<tile.count;i++){const warm=i%5===0;color.setRGB(warm?.78:.8,warm?.68:.86,warm?.48:.72);tile.mesh.setColorAt(i,color);}tile.mesh.instanceColor.needsUpdate=true;});
+        swayingPlants.forEach(p=>{if(p.obj.userData.redistributePlant)p.amp*=.55;});
+        closeViewBounds=new WeakMap();container.dataset.woodlandVegetation='ready';
+      }
+
       createAntHomeEntrance();
       initializeTerrain();
       redistributeExistingVegetation();
+      harmonizeWoodlandVegetation();
       loadRealisticMushrooms();
       loadNaturalTrees();
       loadWoodlandGround();
