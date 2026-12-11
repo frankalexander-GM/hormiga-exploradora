@@ -6703,7 +6703,7 @@ THE SOFTWARE.
           placeModel(treeKey, tree, { height: 23 * scale, angle: x * 0.26 });
         }
         if (Math.abs(x) < WORLD_LIMIT && Math.abs(z) < WORLD_LIMIT) {
-          obstacles.push({ x, z, radius: 1.2 * scale });
+          obstacles.push({ x, z, radius: 1.0 * scale });
         }
       }
       [
@@ -11264,7 +11264,7 @@ THE SOFTWARE.
         forestInstance(x,z,layer,'branch','bark',start.add(end).multiplyScalar(.5),new THREE.Vector3(radius,delta.length(),radius),0,new THREE.Quaternion().setFromUnitVectors(forestUp,delta.normalize()));
       }
       function addGiantTree(x,z,height,radius){
-        forestTrees.push({x,z,height,radius});obstacles.push({x,z,radius:radius+0.3});
+        forestTrees.push({x,z,height,radius});obstacles.push({x,z,radius:radius+0.15});
         forestInstance(x,z,'treeCrown','trunk','bark',new THREE.Vector3(x,height*.39,z),new THREE.Vector3(radius,height*.78,radius));
         for(let i=0;i<6;i++){
           const a=i*Math.PI/3+forestRandom()*.3,dx=Math.cos(a),dz=Math.sin(a);
