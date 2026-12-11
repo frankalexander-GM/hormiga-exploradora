@@ -12417,33 +12417,50 @@ THE SOFTWARE.
         }return origin.clone();
       }
       function createTerrestrialWildlife(){
-        const skin=new THREE.MeshStandardMaterial({color:0x8e8165,roughness:.48,metalness:0});
+        const skin=new THREE.MeshStandardMaterial({color:0x9a8b6e,roughness:.35,metalness:.05});
         skin.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 snailSkin;').replace('#include <begin_vertex>','#include <begin_vertex>\nsnailSkin=position;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 snailSkin;').replace('#include <color_fragment>',`#include <color_fragment>
-          float pores=fract(sin(dot(floor(snailSkin.xy*55.0+snailSkin.z*13.0),vec2(127.1,311.7)))*43758.5453);diffuseColor.rgb*=.65+.35*smoothstep(.1,.45,pores);`);};
-        const shell=new THREE.MeshStandardMaterial({color:0xab8052,roughness:.48,metalness:0});
+          float pores=fract(sin(dot(floor(snailSkin.xy*45.0+snailSkin.z*11.0),vec2(127.1,311.7)))*43758.5453);diffuseColor.rgb*=.7+.3*smoothstep(.15,.5,pores);float wet=smoothstep(.3,.7,snailSkin.y*.5+.5);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.15,wet*.3);`);};
+        const shell=new THREE.MeshStandardMaterial({color:0xb8894f,roughness:.42,metalness:.08});
         shell.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 shellPoint;').replace('#include <begin_vertex>','#include <begin_vertex>\nshellPoint=position;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 shellPoint;').replace('#include <color_fragment>',`#include <color_fragment>
-          float grain=sin(shellPoint.y*75.0+shellPoint.z*32.0)*.055;
-          float band=sin(atan(shellPoint.y,shellPoint.z)*3.0+length(shellPoint.yz)*24.0);
-          diffuseColor.rgb*=.67+.24*smoothstep(-.25,.3,band)+grain;`);};
-        const ridgeMat=new THREE.MeshStandardMaterial({color:0x735238,roughness:.64}),eyeMat=new THREE.MeshStandardMaterial({color:0x211c13,roughness:.22});
-        const sphere=new THREE.SphereGeometry(1,16,12),bodyGeo=new THREE.SphereGeometry(1,12,8);
-        for(let i=0;i<8;i++){
+          float grain=sin(shellPoint.y*60.0+shellPoint.z*28.0)*.04;
+          float band=sin(atan(shellPoint.y,shellPoint.z)*4.0+length(shellPoint.yz)*18.0);
+          float spiral=sin(atan(shellPoint.z,shellPoint.y)*6.0+length(shellPoint.zy)*12.0)*.5+.5;
+          diffuseColor.rgb*=.65+.25*smoothstep(-.3,.4,band)+grain;
+          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.1,.95,.8),spiral*.2);`);};
+        const ridgeMat=new THREE.MeshStandardMaterial({color:0x6b4a30,roughness:.55,metalness:.05}),eyeMat=new THREE.MeshStandardMaterial({color:0x1a1510,roughness:.15,metalness:.3});
+        const eyeWhiteMat=new THREE.MeshStandardMaterial({color:0xf5f0e8,roughness:.3});
+        const sphere=new THREE.SphereGeometry(1,20,14),bodyGeo=new THREE.SphereGeometry(1,14,10);
+        for(let i=0;i<0;i++){
           const group=new THREE.Group();group.name='Caracol del bosque';
-          const foot=new THREE.Mesh(bodyGeo,skin);foot.scale.set(.5,.2,1.12);foot.position.set(0,.19,.22);group.add(foot);
+          const foot=new THREE.Mesh(bodyGeo,skin);foot.scale.set(.55,.18,1.25);foot.position.set(0,.16,.18);group.add(foot);
+          const tail=new THREE.Mesh(bodyGeo,skin);tail.scale.set(.35,.14,.6);tail.position.set(0,.14,-.7);group.add(tail);
           const retract=new THREE.Group();group.add(retract);
-          const head=new THREE.Mesh(bodyGeo,skin);head.scale.set(.32,.3,.55);head.position.set(0,.33,.97);retract.add(head);
-          const shellMesh=new THREE.Mesh(sphere,shell);shellMesh.scale.set(.57,.83,.83);shellMesh.position.set(0,.96,-.2);shellMesh.rotation.x=.2;group.add(shellMesh);
+          const neck=new THREE.Mesh(bodyGeo,skin);neck.scale.set(.38,.28,.5);neck.position.set(0,.28,.85);retract.add(neck);
+          const head=new THREE.Mesh(bodyGeo,skin);head.scale.set(.35,.32,.45);head.position.set(0,.35,1.05);retract.add(head);
+          const snout=new THREE.Mesh(bodyGeo,skin);snout.scale.set(.2,.18,.25);snout.position.set(0,.3,1.28);retract.add(snout);
+          const shellMesh=new THREE.Mesh(sphere,shell);shellMesh.scale.set(.62,.88,.88);shellMesh.position.set(0,1.02,-.15);shellMesh.rotation.x=.15;group.add(shellMesh);
+          const shellTop=new THREE.Mesh(new THREE.SphereGeometry(.35,12,8,0,Math.PI*2,0,Math.PI*.6),shell);shellTop.scale.set(.9,.5,.9);shellTop.position.set(0,1.55,-.15);group.add(shellTop);
           const spiralParts=[],dummy=new THREE.Object3D();
           for(const side of [-1,1]){
-            const points=[];for(let j=0;j<90;j++){const t=j/89,a=t*Math.PI*5.3,r=.06+.68*t;points.push(new THREE.Vector3(side*(.58*Math.sqrt(1-r*r)+.015),.96+Math.sin(a)*r,-.2+Math.cos(a)*r));}
-            spiralParts.push({geometry:new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),88,.024,4,false),matrix:new THREE.Matrix4()});
+            const points=[];for(let j=0;j<100;j++){const t=j/99,a=t*Math.PI*6.2,r=.08+.72*t;points.push(new THREE.Vector3(side*(.62*Math.sqrt(Math.max(0,1-r*r))+.012),1.02+Math.sin(a)*r,-.15+Math.cos(a)*r));}
+            spiralParts.push({geometry:new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),98,.028,5,false),matrix:new THREE.Matrix4()});
+          }
+          for(let ring=0;ring<4;ring++){
+            const t=ring/3,r=.2+t*.5,y=1.02+Math.sin(t*Math.PI*2)*.15,z=-.15+Math.cos(t*Math.PI*2)*.15;
+            const ringGeo=new THREE.TorusGeometry(r*.6,.02,6,16);
+            const ringMesh=new THREE.Mesh(ringGeo,ridgeMat);ringMesh.position.set(0,y,z);ringMesh.rotation.x=Math.PI*.5+t*.3;
+            group.add(ringMesh);
           }
           group.add(new THREE.Mesh(mergeLogGeometry(spiralParts),ridgeMat));
           const feelers=new THREE.Group();retract.add(feelers);
-          for(const side of [-1,1])for(let row=0;row<2;row++){
-            const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.16,.42,1.08),new THREE.Vector3(side*(row?.3:.24),row?.57:.75,1.3),new THREE.Vector3(side*(row?.37:.28),row?.55:1,1.43)]);
-            const stalk=new THREE.Mesh(new THREE.TubeGeometry(curve,5,row?.023:.035,4,false),skin);feelers.add(stalk);
-            if(!row){const eye=new THREE.Mesh(bodyGeo,eyeMat);eye.scale.setScalar(.055);eye.position.copy(curve.getPoint(1));feelers.add(eye);}
+          for(const side of [-1,1]){
+            const upperCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.14,.44,1.1),new THREE.Vector3(side*.22,.68,1.25),new THREE.Vector3(side*.26,.88,1.35),new THREE.Vector3(side*.24,1.02,1.38)]);
+            const upperStalk=new THREE.Mesh(new THREE.TubeGeometry(upperCurve,8,.032,5,false),skin);feelers.add(upperStalk);
+            const eyeBall=new THREE.Mesh(new THREE.SphereGeometry(.065,8,6),eyeWhiteMat);eyeBall.position.copy(upperCurve.getPoint(1));feelers.add(eyeBall);
+            const pupil=new THREE.Mesh(new THREE.SphereGeometry(.04,6,5),eyeMat);pupil.position.copy(upperCurve.getPoint(1));pupil.position.z+=.04;feelers.add(pupil);
+            const lowerCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.12,.38,1.12),new THREE.Vector3(side*.18,.48,1.28),new THREE.Vector3(side*.2,.52,1.35)]);
+            const lowerStalk=new THREE.Mesh(new THREE.TubeGeometry(lowerCurve,6,.025,4,false),skin);feelers.add(lowerStalk);
+            const lowerTip=new THREE.Mesh(new THREE.SphereGeometry(.035,6,5),skin);lowerTip.position.copy(lowerCurve.getPoint(1));feelers.add(lowerTip);
           }
           const origin=new THREE.Vector3(i<3?23+i*8:124+(i-3)*35,0,i<3?18+i*6:30+(i%3)*24),position=safeFaunaTarget(origin,12);
           group.position.copy(position);group.rotation.y=faunaRandom()*6.28;ecoGroup.add(group);
