@@ -51,3 +51,7 @@ La vegetación y los insectos pequeños tienen el doble de tamaño; la hormiga m
 Las mariposas vuelan y descansan; las abejas viajan entre flores y nido; las avispas patrullan y avisan antes de atacar de cerca. La araña pasea, persigue al acercarse y abandona la persecución a distancia. Se conserva la inmunidad de la exploración libre.
 
 La comida del mapa son mangos caídos bajo un arbusto en el bosque oriental, lejos del hormiguero. Se recogen y entregan con el control habitual. El reto conserva la meta de 10 entregas y dispone de más tiempo para el recorrido. La recompensa del avispero es resina protectora, no comida adicional.
+
+Las montañas del bosque alcanzan cerca de 18 unidades de altura, conservando despejados los caminos y las entradas. El césped corto y las plantas próximas se doblan al paso de la hormiga y recuperan su posición. En calidad baja, el césped añade como máximo dos dibujos por fotograma y no usa una simulación individual por hoja.
+
+La escalada incorpora una transición al agarrarse y al soltarse. El cuerpo mira hacia el movimiento al rodear el tronco; al invertir la dirección, primero gira. La protección al bajar ya no provoca parpadeo.
