@@ -41,3 +41,13 @@ Los controles, misiones, guardado y diseños móviles se comprobaron en navegado
 El mapa incluye un bosque de árboles gigantes, hongos texturizados y un arroyo de curvas amplias que rodea el terreno. La cámara permanece cerca de la hormiga. Los árboles cambian de nivel de detalle según la distancia y el suelo se dibuja por sectores.
 
 El suelo combina musgo, hojas y tierra con lomas y depresiones reales. La hormiga sigue su altura y se inclina con las pendientes. Hay seis charcos fuera de los caminos; el agua del perímetro y de los charcos impide el paso sin causar daño. Los reflejos muestran únicamente el paisaje de fondo.
+
+## Bosque vivo y búsqueda de comida
+
+El suelo incorpora hojas, ramitas y piedras por sectores, con un máximo de 9 llamadas de dibujo adicionales para estos detalles en calidad baja. El agua usa ondas y el panorama existente, sin reflejos que vuelvan a dibujar la escena. Hay un estanque alargado para la rana y troncos caídos que se pueden pisar.
+
+La vegetación y los insectos pequeños tienen el doble de tamaño; la hormiga mide el 78 % de su tamaño anterior. Los árboles del mapa son un 30 % más altos y tienen mayor anchura. Cerca de un tronco, pulsa Saltar (Shift o botón móvil) para agarrarte. Adelante/atrás sube/baja, los lados rodean el tronco, y Saltar de nuevo suelta el agarre. Caminar contra un árbol no activa la escalada.
+
+Las mariposas vuelan y descansan; las abejas viajan entre flores y nido; las avispas patrullan y avisan antes de atacar de cerca. La araña pasea, persigue al acercarse y abandona la persecución a distancia. Se conserva la inmunidad de la exploración libre.
+
+La comida del mapa son mangos caídos bajo un arbusto en el bosque oriental, lejos del hormiguero. Se recogen y entregan con el control habitual. El reto conserva la meta de 10 entregas y dispone de más tiempo para el recorrido. La recompensa del avispero es resina protectora, no comida adicional.

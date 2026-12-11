@@ -849,7 +849,7 @@
     <div class="menu-card">
       <h1 class="game-title">Hormiga Exploradora</h1>
       <p class="game-subtitle">
-        Lleva <strong>10 migas</strong> al hormiguero y esquiva los peligros del jardín.
+        Busca los mangos caídos bajo el arbusto del bosque lejano y lleva <strong>10</strong> al hormiguero.
       </p>
 
       <!-- Selector de Dificultad -->
@@ -877,7 +877,7 @@
       <div class="settings-grid">
       <label class="quality-row" for="game-mode">
         <span>Modo de juego</span>
-        <select id="game-mode"><option value="challenge">Reto de 10 migas</option><option value="free">Exploración libre</option></select>
+        <select id="game-mode"><option value="challenge">Reto de 10 mangos</option><option value="free">Exploración libre</option></select>
       </label>
       <label class="quality-row" for="graphics-quality">
         <span>Calidad gráfica</span>
@@ -922,7 +922,7 @@
         <li><span>🕷️ 🪲 🐸 Peligros</span><span>Esquiva arañas, escarabajos y al sapo</span></li>
         <li><span>Mantis y avispa</span><span>Sal del círculo rojo de la mantis o del morado de la avispa antes de que ataquen.</span></li>
       </ul>
-      <p class="hive-guide">Busca los árboles marcados. Camina hacia el tronco para trepar o usa <kbd>E</kbd> / Trepar. Arriba, usa <kbd>E</kbd> o Entrar. El tiempo se pausa durante la visita. Busca miel y una miga dorada en los nidos. Recoge tres hojas cerca del charco para construir el puente. Acércate a la entrada del hormiguero y pulsa E o Entrar para visitar tu hogar.</p>
+      <p class="hive-guide">Busca los árboles marcados. Camina hacia el tronco para trepar o usa <kbd>E</kbd> / Trepar. Arriba, usa <kbd>E</kbd> o Entrar. El tiempo se pausa durante la visita. Busca miel y una resina en los nidos. Recoge tres hojas cerca del charco para construir el puente. Acércate a la entrada del hormiguero y pulsa E o Entrar para visitar tu hogar.</p>
       <p class="touch-help">Pulgar izquierdo: joystick o arrastra la zona inferior izquierda. Pulgar derecho: desliza el jardín para mirar. Puedes moverte y saltar a la vez. Centrar coloca la cámara detrás de la hormiga. Ajusta su sensibilidad en Mapa.</p>
       <details class="asset-credits">
         <summary>Créditos de modelos 3D</summary>
@@ -1036,7 +1036,7 @@
       <p>Juego en pausa</p>
       <div class="pause-stats">
         <div class="pause-stat">
-          <span class="pause-stat-label">Migas</span>
+          <span class="pause-stat-label">Mangos</span>
           <span class="pause-stat-value" id="pause-crumbs">0/10</span>
         </div>
         <div class="pause-stat">
@@ -1123,7 +1123,7 @@
         <span id="hud-load" class="leaf-value">0/1</span>
       </div>
       <div class="leaf-badge leaf-right">
-        <span class="leaf-title">MIGAS</span>
+        <span class="leaf-title">MANGOS</span>
         <span id="hud-crumbs" class="leaf-value">0/10</span>
       </div>
     </footer>
@@ -1136,7 +1136,7 @@
       <p id="end-message" class="game-subtitle"></p>
       <div class="end-stats">
         <div class="stat-box">
-          <span>Migas Entregadas</span>
+          <span>Mangos Entregadas</span>
           <strong id="stat-crumbs">10 / 10</strong>
         </div>
         <div class="stat-box">
@@ -5748,9 +5748,9 @@ THE SOFTWARE.
 
       // --- CONFIGURACIÓN DE DIFICULTAD Y SKINS ---
       const DIFFICULTIES = {
-        relaxed: { time: 210, enemySpeedMul: 0.72, toadInterval: 4.4 },
-        normal:  { time: 180, enemySpeedMul: 1.0,  toadInterval: 3.1 },
-        chaos:   { time: 150, enemySpeedMul: 1.38, toadInterval: 2.1 }
+        relaxed: { time: 1200, enemySpeedMul: 0.72, toadInterval: 4.4 },
+        normal:  { time: 1050, enemySpeedMul: 1.0,  toadInterval: 3.1 },
+        chaos:   { time: 900, enemySpeedMul: 1.38, toadInterval: 2.1 }
       };
       let currentDiff = 'normal';
 
@@ -6043,6 +6043,8 @@ THE SOFTWARE.
 
       function placeModel(key, parent, options) {
         if (/^(grass|fern|clover|flower)/i.test(key)) { parent.userData.redistributePlant = true; parent.userData.plantKind = key; }
+        if (['ladybug','bee','wasp','butterfly','dragonfly'].includes(key) && (options.width||0)<4 && !parent.userData.smallAnimalEnlarged) { parent.scale.multiplyScalar(2); parent.userData.smallAnimalEnlarged=true; }
+        if(['frog','ladybug','bee','wasp','butterfly','dragonfly','spider'].includes(key))parent.userData.animalKind=key;
         const placement = { key, parent, options, previous: options.previous ?? parent.children.slice() };
         const model = loadedGardenModels.get(key);
         if (model) mountModel(placement, model);
@@ -6082,7 +6084,7 @@ THE SOFTWARE.
       function mountModel(placement, asset) {
         const { key, parent, options, previous } = placement;
         if (options.celebrant && !parent.parent) return;
-        if (/^(fern|grassTall|grassShort|clover)$/.test(key)) { mountWoodlandPlant(parent,key,options,previous); return; }
+        if (/^(fern|grassTall|grassShort|clover|flower[0-9]*)$/.test(key)) { mountWoodlandPlant(parent,key,options,previous); return; }
         const playerModel = key === 'ant' && !options.celebrant && !options.npc;
         const root = asset.animations.length ? THREE.SkeletonUtils.clone(asset.scene) : asset.scene.clone(true);
         if (playerModel) root.traverse(part => {
@@ -6108,6 +6110,8 @@ THE SOFTWARE.
         root.traverse((part) => {
           if (!part.isMesh) return;
           if (['ladybug','bee','beetle','dragonfly'].includes(key)) part.material=Array.isArray(part.material)?part.material.map(m=>finishInsectMaterial(key,m)):finishInsectMaterial(key,part.material);
+          if (['frog','ladybug'].includes(key)) part.geometry=smoothAnimalGeometry(part.geometry);
+          if (['frog','ladybug','spider'].includes(key)) part.material=Array.isArray(part.material)?part.material.map(m=>naturalAnimalMaterial(key,m)):naturalAnimalMaterial(key,part.material);
           if (/^flower/.test(key)) part.material = Array.isArray(part.material) ? part.material.map(woodlandFlowerMaterial) : woodlandFlowerMaterial(part.material);
           if (key === 'trainer') {
             part.material = part.material.clone();
@@ -6131,7 +6135,7 @@ THE SOFTWARE.
             const action = mixer.clipAction(base).play();
             const walkClip = playerModel ? selectClip('walk') : null;
             const walk = walkClip ? mixer.clipAction(walkClip) : null;
-            const radius = Math.max(size.x, size.y, size.z) * factor * 0.9 + 1.1;
+            const radius = (Math.max(size.x, size.y, size.z) * factor * 0.9 + 1.1) * Math.max(parent.scale.x,parent.scale.y,parent.scale.z);
             const animation = { mixer, model, action, walk, radius, moving: false,
               lightweight: !options.hive && (key === 'butterfly' || key === 'bee' || key === 'dragonfly'),
               hive: options.hive ?? null, player: playerModel, celebrant: Boolean(options.celebrant), animationElapsed: 0 };
@@ -6903,7 +6907,7 @@ THE SOFTWARE.
 
       const cloverMat = new THREE.MeshStandardMaterial({ color: 0x3a8828, roughness: 0.6, metalness: 0.05 });
       const twigMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.85, metalness: 0.05 });
-      const mossMat = new THREE.MeshStandardMaterial({ color: 0x4a7a2a, roughness: 0.8, metalness: 0.03 });
+      const mossMat = new THREE.MeshStandardMaterial({ color: 0x3b4b2b, roughness: 1, metalness: 0 });
 
       for (let i = 0; i < 25; i++) {
         const ang = Math.random() * Math.PI * 2;
@@ -7301,7 +7305,7 @@ THE SOFTWARE.
         return tex;
       }
 
-      const texGrab = makeLabelTexture('[E] Agarrar Miga', '#2e7d32', '#b9f6ca', '#ffffff');
+      const texGrab = makeLabelTexture('[E] Agarrar Mango', '#2e7d32', '#b9f6ca', '#ffffff');
       const texFull = makeLabelTexture('¡Mochila llena!', '#c62828', '#ffd180', '#ffffff');
       const texDeliver = makeLabelTexture('[E] o entra para Entregar', '#ef6c00', '#fff59d', '#ffffff');
 
@@ -7326,70 +7330,41 @@ THE SOFTWARE.
         floatingPopups.push({ sprite, mat, tex, life: 0, maxLife: 1.25 });
       }
 
-      // --- MIGAS ---
+      // --- MANGOS ---
       const crumbsGroup = new THREE.Group();
       worldGroup.add(crumbsGroup);
       let crumbs = [];
 
-      function createCrumbMesh(type) {
-        const g = new THREE.Group();
-        const food = new THREE.Group();
-        if (type === 'gold') {
-          const nugget = new THREE.Mesh(new THREE.DodecahedronGeometry(0.79, 0), new THREE.MeshStandardMaterial({
-            color: 0xffbf3b, emissive: 0xaf5c12, emissiveIntensity: 0.46, roughness: 0.31, metalness: 0.24
-          }));
-          nugget.scale.set(1.27, 0.72, 0.87);
-          food.add(nugget);
-        } else if (type === 'chip') {
-          const chip = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.18, 12), new THREE.MeshStandardMaterial({ color: 0xf4c44e, emissive: 0x442a00 }));
-          chip.rotation.x = 0.4; chip.scale.set(1.2, 1, 0.85);
-          food.add(chip);
-        } else if (type === 'strawberry') {
-          const berry = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.35, 10), new THREE.MeshStandardMaterial({ color: 0xe62e45, emissive: 0x3a060c }));
-          berry.rotation.x = Math.PI;
-          const leaves = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.2, 0.2, 6), new THREE.MeshStandardMaterial({ color: 0x3ca335 }));
-          leaves.position.y = 0.68;
-          food.add(berry, leaves);
-        } else if (type === 'bread') {
-          food.add(new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.7, 1.15), new THREE.MeshStandardMaterial({ color: 0xe8b974, emissive: 0x331f06 })));
-        } else {
-          food.add(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x2a2a44 })));
-        }
-        food.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-        g.add(food);
-
-        const beaconRing = new THREE.Mesh(
-          new THREE.RingGeometry(1.25, 1.65, 24),
-          new THREE.MeshBasicMaterial({ color: 0xffe066, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
-        );
-        beaconRing.rotation.x = -Math.PI / 2; beaconRing.position.y = -0.74;
-        const beaconBeam = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.22, 0.75, 10, 12, 1, true),
-          new THREE.MeshBasicMaterial({ color: 0xfff3a8, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })
-        );
-        beaconBeam.position.y = 4.2;
-        g.add(beaconRing, beaconBeam);
-        g.userData.food = food; g.userData.beaconRing = beaconRing; g.userData.beaconBeam = beaconBeam;
-        return g;
+      const fruitGrove={x:285,z:70,ready:false};
+      const mangoGeometry=new THREE.SphereGeometry(1,16,12);
+      const mangoColors=[],mangoPosition=mangoGeometry.attributes.position;
+      for(let i=0;i<mangoPosition.count;i++){
+        const x=mangoPosition.getX(i),y=mangoPosition.getY(i),z=mangoPosition.getZ(i);
+        mangoPosition.setXYZ(i,x*.58+z*z*.10,y*.35,z*.82);
+        const color=new THREE.Color().setRGB(.38+(.5+.5*x)*.28,.16+(.5+.5*z)*.22,.015);mangoColors.push(color.r,color.g,color.b);
       }
-
-      const spawnPts = [
-        { x: -12, z: -12, type: 'chip' }, { x: -25, z: -20, type: 'strawberry' },
-        { x: -14, z: -32, type: 'bread' }, { x: 10, z: -16, type: 'sugar' },
-        { x: 22, z: -32, type: 'chip' }, { x: 34, z: -10, type: 'strawberry' },
-        { x: 28, z: 14, type: 'bread' }, { x: -32, z: 18, type: 'sugar' },
-        { x: -24, z: -4, type: 'chip' }, { x: 14, z: 32, type: 'strawberry' },
-        { x: -10, z: 38, type: 'bread' }, { x: 46, z: 22, type: 'sugar' },
-        { x: -36, z: 30, type: 'chip' }, { x: 4, z: -48, type: 'strawberry' } // 1 cerca del sapo!
-      ];
+      mangoGeometry.setAttribute('color',new THREE.Float32BufferAttribute(mangoColors,3));mangoGeometry.computeVertexNormals();
+      const mangoMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.62,metalness:0});
+      const mangoStemMaterial=new THREE.MeshStandardMaterial({color:0x55442c,roughness:1});
+      function createCrumbMesh(type) {
+        const g=new THREE.Group(),food=new THREE.Group();
+        const fruit=new THREE.Mesh(type==='gold'?new THREE.IcosahedronGeometry(.65,1):mangoGeometry,type==='gold'?new THREE.MeshStandardMaterial({color:0xa96c28,roughness:.55}):mangoMaterial);fruit.receiveShadow=true;food.add(fruit);
+        if(type!=='gold'){const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.16,5),mangoStemMaterial);stem.position.set(.05,.08,-.79);stem.rotation.x=.7;food.add(stem);}
+        g.add(food);
+        const beaconRing=new THREE.Mesh(new THREE.RingGeometry(1.0,1.1,16),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+        const beaconBeam=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,.01,3),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+        beaconRing.visible=beaconBeam.visible=false;g.add(beaconRing,beaconBeam);
+        g.userData.food=food;g.userData.beaconRing=beaconRing;g.userData.beaconBeam=beaconBeam;return g;
+      }
+      const spawnPts=Array.from({length:14},(_,i)=>({x:fruitGrove.x+Math.cos(i*2.399)*(3.7+i%3*.7),z:fruitGrove.z+Math.sin(i*2.399)*(3.7+i%3*.7),type:'mango'}));
 
       function resetCrumbs() {
         crumbsGroup.clear();
         crumbs = spawnPts.map((pt, i) => {
           const m = createCrumbMesh(pt.type);
-          m.position.set(pt.x, 0.8, pt.z);
+          m.position.set(pt.x, .36, pt.z);m.userData.food.rotation.y=i*2.399;
           m.userData.id = i; m.userData.type = pt.type;
-          m.userData.collected = false; m.userData.delivered = false; m.userData.baseY = 0.8;
+          m.userData.collected = false; m.userData.delivered = false; m.userData.baseY = .36;
           crumbsGroup.add(m);
           return m;
         });
@@ -7400,6 +7375,7 @@ THE SOFTWARE.
       scene.add(playerGroup);
       const bodyVisual = new THREE.Group();
       playerGroup.add(bodyVisual);
+      bodyVisual.scale.setScalar(.78);
 
       const antMat = new THREE.MeshStandardMaterial({ color: SKINS.red.color, roughness: 0.35, metalness: 0.12 });
       const darkMat = new THREE.MeshStandardMaterial({ color: SKINS.red.dark, roughness: 0.55 });
@@ -7807,6 +7783,7 @@ THE SOFTWARE.
 
       // C - Sapo Gigante en su Charco, esquina del parque
       const toadPos = new THREE.Vector3(-42, 0, 34);
+      const frogPond={x:-42,z:34,rx:9.5,rz:17.1};
       const waterMat = new THREE.MeshStandardMaterial({
         color: 0x3b9eff, roughness: 0.22, metalness: 0.07, transparent: true, opacity: 0.94, depthWrite: false
       });
@@ -7833,6 +7810,7 @@ THE SOFTWARE.
       };
       const puddle = new THREE.Mesh(new THREE.CircleGeometry(9.5, 64), waterMat);
       puddle.rotation.x = -Math.PI / 2;
+      puddle.scale.y=1.8;
       puddle.position.set(toadPos.x, 0.04, toadPos.z);
       puddle.receiveShadow = true;
       ecoGroup.add(puddle);
@@ -8274,19 +8252,14 @@ THE SOFTWARE.
 
           if (enemy.phase === 'waiting') {
             enemy.wait = Math.max(0, enemy.wait - dt);
-            if (enemy.patrol) {
-              enemy.orbit += dt * speed * 0.72;
-              body.position.set(enemy.x + Math.cos(enemy.orbit) * enemy.patrol,
-                enemy.height + Math.sin(enemy.orbit * 2) * 0.55, enemy.z + Math.sin(enemy.orbit) * enemy.patrol);
-              body.rotation.y = -enemy.orbit;
-            }
-            const withinReach = Math.hypot(position.x - body.position.x, position.z - body.position.z) < enemy.reach;
+            if(enemy.patrol){enemy.flightAgent ||= {group:body,phase:enemy.x*.1,anchor:new THREE.Vector3(enemy.x,enemy.height,enemy.z)};updateAutonomousFlight(enemy.flightAgent,dt,clock.elapsedTime);}
+            const withinReach = Math.hypot(position.x - body.position.x, position.z - body.position.z) < (enemy.patrol?6:enemy.reach);
             if (freeExplore || enemy.wait > 0 || !withinReach || Math.hypot(position.x - anthillPos.x, position.z - anthillPos.z) < 9) continue;
 
             enemy.phase = 'warning';
             enemy.timer = 0;
             enemy.origin.copy(body.position);
-            enemy.target.set(position.x, enemy.patrol ? 0.42 : 0, position.z);
+            enemy.target.set(position.x, terrainHeight(position.x,position.z)+(enemy.patrol ? 0.42 : 0), position.z);
             body.rotation.y = Math.atan2(enemy.target.x - body.position.x, enemy.target.z - body.position.z);
             enemy.ring.position.set(enemy.target.x, 0.11, enemy.target.z);
             enemy.ring.scale.setScalar(enemy.radius);
@@ -8314,7 +8287,7 @@ THE SOFTWARE.
             enemy.phase = 'return';
             enemy.timer = 0;
             enemy.ring.visible = false;
-            if (position.y < 1.45 && Math.hypot(position.x - enemy.target.x, position.z - enemy.target.z) < enemy.radius) {
+            if (position.y-terrainHeight(position.x,position.z) < 1.45 && Math.hypot(position.x - enemy.target.x, position.z - enemy.target.z) < enemy.radius) {
               applyDamage(enemy.origin, enemy.hit);
             }
           } else {
@@ -8345,6 +8318,7 @@ THE SOFTWARE.
       function resetPlayer() {
         if (currentHive) scene.add(playerGroup, antShadow);
         currentHive = hiveClimb = approachHive = null;
+        if(treeClimb)setClimbingCanopy(treeClimb.tree,true);treeClimb=null;treeClimbCooldown=0;antShadow.visible=true;
         approachTime = 0;
         antShadow.visible = true;
         bodyVisual.rotation.set(0, 0, 0);
@@ -8360,6 +8334,13 @@ THE SOFTWARE.
       }
 
       function jump() {
+        if(!expeditionModal&&!currentHive&&!hiveClimb){
+          if(treeClimb){leaveTreeClimb(true);return;}
+          if(pState.onGround&&treeClimbCooldown<=0){
+            const hive=hiveAtFoot();if(hive){beginHiveClimb(hive);return;}
+            const tree=nearClimbableTree();if(tree&&beginTreeClimb(tree))return;
+          }
+        }
         if (!expeditionModal && !hiveClimb && pState.onGround) {
           pState.velocityY = pState.jumpForce;
           pState.onGround = false;
@@ -8547,15 +8528,15 @@ THE SOFTWARE.
         SFX.deliver();
         const coinReward = golden ? 5 : 2;
         addCoins(coinReward);
-        spawnFloatingText('+1 Miga', anthillPos, '#83ff66');
+        spawnFloatingText('+1 Mango', anthillPos, '#83ff66');
         spawnFloatingText('+' + coinReward + ' 🍃', anthillPos, '#d3ed90');
-        showToast(`${golden ? '¡Miga dorada entregada!' : '¡Miga entregada!'} (${deliveredCrumbs}/${TARGET_CRUMBS})`);
+        showToast(`${golden ? '¡Resina entregada!' : '¡Mango entregada!'} (${deliveredCrumbs}/${TARGET_CRUMBS})`);
         if (justFinished && !freeExplore) {
           recordSticker('victory');
           addCoins(10);
           showToast('¡Recompensa bonus: +10 🍃!');
           startWelcome();
-        } else if (justFinished) showToast('¡Diez migas entregadas! Sigue explorando el jardín.');
+        } else if (justFinished) showToast('¡Diez mangos entregadas! Sigue explorando el jardín.');
       }
 
       const hivePrompt = document.getElementById('hive-prompt');
@@ -8563,6 +8544,7 @@ THE SOFTWARE.
       const hiveSites = [];
       let currentHive = null;
       let hiveClimb = null;
+      let treeClimb=null,treeClimbCooldown=0,treeApproachTime=0;
       let approachHive = null;
       let approachTime = 0;
       const climbReach = 5.55;
@@ -8922,15 +8904,8 @@ THE SOFTWARE.
             showToast('¡Miel encontrada! Te protege del próximo golpe.');
           }
         } else {
-          if (pState.carrying) { showToast('Entrega la miga que ya llevas para recoger la dorada.'); return; }
-          hive.claimed = true;
-          const gold = hive.reward;
-          gold.userData.collected = true;
-          gold.userData.beaconRing.visible = gold.userData.beaconBeam.visible = false;
-          carryAnchor.add(gold);
-          gold.position.set(0, 0, 0);
-          pState.carrying = gold;
-          showToast('¡Miga dorada! Llévala al hormiguero.');
+          hive.claimed=true;hive.reward.visible=false;recordSticker('gold');honeyShield=true;addCoins(3);
+          showToast('Resina recuperada: protección y 3 hojas para la colonia.');
         }
         updateHiveCounters();
         SFX.pickup();
@@ -9189,9 +9164,12 @@ THE SOFTWARE.
       }
 
       function updateHivePrompt() {
+        const jumpButton=document.getElementById('touch-jump');
+        jumpButton.textContent=treeClimb?'Soltarse':!currentHive&&!hiveClimb&&nearClimbableTree()?'Trepar':'Saltar';
+        if(treeClimb){hivePrompt.hidden=false;hivePrompt.textContent='↑ ↓ Subir / bajar · ← → Rodear · Saltar para soltarse';hiveTouchAction.textContent='Explorar';hiveTouchAction.disabled=true;return;}
         let label = '';
         let action = pState.carrying ? 'Soltar' : 'Recoger';
-        if (nearAntHome()) { action = pState.carrying ? 'Entregar' : 'Entrar'; label = pState.carrying ? 'Entregar miga' : 'Entrar al hormiguero'; }
+        if (nearAntHome()) { action = pState.carrying ? 'Entregar' : 'Entrar'; label = pState.carrying ? 'Entregar mango' : 'Entrar al hormiguero'; }
         else if (hiveClimb) {
           if (hiveClimb.progress < 1) label = 'Trepando…';
           else { action = 'Entrar'; label = 'Entrar · ' + hiveClimb.hive.title; }
@@ -9200,7 +9178,7 @@ THE SOFTWARE.
           if (expeditionAction) { action = expeditionAction.type === 'door' ? 'Entrar' : expeditionAction.label; label = expeditionAction.label; }
           else if (nearHiveExit()) { action = 'Salir'; label = 'Salir al jardín'; }
           else if (nearHiveReward()) {
-            action = currentHive.insect === 'bee' ? 'Recoger miel' : 'Recoger miga';
+            action = currentHive.insect === 'bee' ? 'Recoger miel' : 'Recoger resina';
             label = action;
           } else action = 'Explorar';
         } else {
@@ -9222,6 +9200,7 @@ THE SOFTWARE.
       }
 
       function useHiveEntrance() {
+        if(treeClimb){const h=hiveSites.find(h=>Math.hypot(playerGroup.position.x-h.x,playerGroup.position.z-h.z)<8&&Math.abs(playerGroup.position.y-h.height)<4);if(h){enterHive(h);}return true;}
         if(useColonyAction())return true;
         if (nearAntHome()) { if (pState.carrying) deliverCrumb(); else enterHive(antHome); return true; }
         if (currentHive) {
@@ -9294,9 +9273,9 @@ THE SOFTWARE.
         { key: 'bee', icon: '🐝', title: 'Entre panales', task: 'Visita la colmena de abejas.' },
         { key: 'wasp', icon: '🪶', title: 'Nido en las alturas', task: 'Visita el avispero.' },
         { key: 'honey', icon: '🍯', title: 'Gota de miel', task: 'Encuentra la miel escondida.' },
-        { key: 'gold', icon: '🌟', title: 'Miga dorada', task: 'Entrega la miga del avispero.' },
+        { key: 'gold', icon: '🌟', title: 'Resina', task: 'Entrega la mango del avispero.' },
         { key: 'bridge', icon: '🍃', title: 'Puente de hojas', task: 'Construye el puente del charco.' },
-        { key: 'victory', icon: '🏡', title: 'Bienvenida al hogar', task: 'Completa un reto de 10 migas.' }
+        { key: 'victory', icon: '🏡', title: 'Bienvenida al hogar', task: 'Completa un reto de 10 mangos.' }
       ];
       const earnedStickers = new Set();
       try {
@@ -9520,15 +9499,17 @@ THE SOFTWARE.
             }
           }
           welcomeAnts.length = 0;
-          endGame(true, '¡Colonia salvada! Llevaste las 10 migas a tiempo.');
+          endGame(true, '¡Colonia salvada! Llevaste las 10 mangos a tiempo.');
         }
         renderGarden();
       }
 
       function enterHive(hive) {
+        if(treeClimb)setClimbingCanopy(treeClimb.tree,true);
         ensureHiveRoom(hive);
         if (['colmena','avispero'].includes(hive.key)) recordSticker(hive.insect === 'bee' ? 'bee' : 'wasp');
         currentHive = hive;
+        treeClimb = null;
         hiveClimb = null;
         hive.room.add(playerGroup, antShadow);
         antShadow.visible = true;
@@ -9660,11 +9641,8 @@ THE SOFTWARE.
       }
 
       function updateHiveWorker(elapsed) {
-        const hive = hiveSites[0];
-        const angle = elapsed * 1.17;
-        hive.worker.position.set(hive.x + Math.cos(angle) * 3.35,
-          hive.height + 0.75 + Math.sin(angle * 2) * 0.65, hive.z + 1.4 + Math.sin(angle) * 3.35);
-        hive.worker.rotation.y = -angle;
+        const hive=hiveSites[0];hive.workerAgent ||= {group:hive.worker,phase:7,anchor:new THREE.Vector3(hive.x,hive.height,hive.z)};
+        const dt=Math.min(.1,Math.max(0,elapsed-(hive.workerLast||elapsed)));hive.workerLast=elapsed;updateAutonomousFlight(hive.workerAgent,dt,elapsed);
       }
 
       function interactWithCrumb() {
@@ -9680,7 +9658,7 @@ THE SOFTWARE.
           if (c.userData.hiveGold && !crumbs.includes(c)) crumbs.push(c);
           c.position.set(playerGroup.position.x, 0.8, playerGroup.position.z);
           c.userData.collected = false;
-          c.userData.beaconRing.visible = true; c.userData.beaconBeam.visible = true;
+          c.userData.beaconRing.visible = false; c.userData.beaconBeam.visible = false;
           pState.carrying = null;
           spawnFloatingText('¡Soltada!', playerGroup.position, '#ffd166');
         } else {
@@ -9730,7 +9708,7 @@ THE SOFTWARE.
         if (!coarsePointer.matches && !document.body.classList.contains('touch-controls-enabled')) tryPointerLock();
         syncExpeditionUI();
         updateMouseModeUI();
-        showToast(freeExplore ? 'Explora a tu ritmo. El jardín es tuyo.' : '¡Explora el jardín y trae 10 migas!');
+        showToast(freeExplore ? 'Explora a tu ritmo. El jardín es tuyo.' : 'Busca el arbusto de mangos en el bosque del este y trae comida a la colonia.');
       }
 
       function endGame(victory, reason) {
@@ -9879,7 +9857,7 @@ THE SOFTWARE.
           case 'KeyS': case 'ArrowDown': input.backward = true; break;
           case 'KeyA': case 'ArrowLeft': input.left = true; break;
           case 'KeyD': case 'ArrowRight': input.right = true; break;
-          case 'ShiftLeft': case 'ShiftRight': jump(); break;
+          case 'ShiftLeft': case 'ShiftRight': if(!e.repeat)jump(); break;
           case 'KeyM': freeMouseLook = !freeMouseLook; lastMouseX = lastMouseY = null; updateMouseModeUI(); break;
           case 'KeyV': antFollowsView = !antFollowsView; updateMouseModeUI(); break;
           case 'KeyE': case 'Space':
@@ -10059,6 +10037,9 @@ THE SOFTWARE.
         updateRealisticMushrooms();
         updateNaturalTrees();
         updateTerrain();
+        updateForestFloorDetails();
+        updateFallenLogs();
+        updateFruitGrove();
         updateBoundaryEnvironment();
         animatePackModels(animationDelta, gardenFrustum);
         expressiveAntBones.forEach((bone,i)=>{
@@ -10069,6 +10050,7 @@ THE SOFTWARE.
           const range = Math.min(graphics.plants, closeViewRange()) ** 2;
           picnicObjects.forEach(object => { object.visible = object.position.distanceToSquared(camera.position) < range; });
           decorativeModels.forEach((model) => {
+            if(model.userData.woodlandShape==='fern')model.geometry=woodlandPlantShape(qualityIndex<2&&model.parent.position.distanceToSquared(camera.position)>64?'fernLow':'fern');
             model.visible = model.parent.position.distanceToSquared(camera.position) < range && !(gameState==='PLAYING'&&model.userData.cameraHidden);
           });
           grassTiles.forEach(({ mesh }) => {
@@ -10081,6 +10063,7 @@ THE SOFTWARE.
       }
 
       function updateFollowCamera(dt) {
+        if(treeClimb){const offset=Math.atan2(Math.sin(camYaw-treeClimb.angle),Math.cos(camYaw-treeClimb.angle));camYaw=treeClimb.angle+THREE.MathUtils.clamp(offset,-.85,.85);}
         const effectiveDistance=CLOSE_CAMERA_DISTANCE;
         const offX = Math.sin(camYaw) * Math.cos(camPitch) * effectiveDistance;
         const offY = Math.sin(camPitch) * effectiveDistance;
@@ -10106,7 +10089,7 @@ THE SOFTWARE.
           currentHive.room.updateMatrixWorld(true);
           const hit = expeditionRay.intersectObjects(currentHive.cameraBlockers, false)[0];
           if (hit) desiredCamPos.copy(expeditionRayOrigin).addScaledVector(expeditionRayDirection, Math.max(1.1, hit.distance - .6));
-        } else if (!currentHive && !hiveClimb) {
+        } else if (!currentHive && !hiveClimb && !treeClimb) {
           // Trunks and rocks shorten the camera arm instead of filling the screen.
           for (const o of obstacles) {
             const vx=desiredCamPos.x-playerGroup.position.x,vz=desiredCamPos.z-playerGroup.position.z;
@@ -10177,14 +10160,14 @@ THE SOFTWARE.
         clouds.forEach((c) => { c.group.position.x += c.speed * dt; if (c.group.position.x > 130) c.group.position.x = -130; });
         if (graphics.wind) swayingPlants.forEach((sp) => { sp.obj.rotation.z = Math.sin(elapsed * 1.8 + sp.phase) * sp.amp; });
 
-        // Animar migas, pin, mariquitas, mariposas, abejas y sapo (siempre vivos, incluso en Menú!)
+        // Animar mangos, pin, mariquitas, mariposas, abejas y sapo (siempre vivos, incluso en Menú!)
         pinGroup.position.y = Math.sin(elapsed * 3) * 0.35;
         deliveryRing.scale.setScalar(1 + Math.sin(elapsed * 4) * 0.05);
 
         crumbs.forEach((c, i) => {
           if (!c.userData.collected && !c.userData.delivered) {
-            c.userData.food.rotation.y += dt * 1.8;
-            c.position.y = c.userData.baseY + terrainHeight(c.position.x,c.position.z) + Math.sin(elapsed * 3 + i) * 0.16;
+            if(c.userData.type!=='mango')c.userData.food.rotation.y += dt * 1.8;
+            c.position.y = c.userData.baseY + terrainHeight(c.position.x,c.position.z);
             c.userData.beaconRing.scale.setScalar(1 + Math.sin(elapsed * 5 + i) * 0.2);
             c.userData.beaconRing.position.y = -c.position.y + terrainHeight(c.position.x,c.position.z) + 0.06;
             c.userData.beaconBeam.material.opacity = 0.15 + Math.sin(elapsed * 4 + i) * 0.08;
@@ -10202,18 +10185,8 @@ THE SOFTWARE.
         });
 
         // Mariposas y Abejas
-        flyers.forEach((f) => {
-          const t = elapsed * f.speed + f.phase;
-          const nx = f.anchor.x + Math.cos(t) * f.radius;
-          const nz = f.anchor.z + Math.sin(t * 1.3) * f.radius;
-          const ny = f.anchor.y + Math.sin(t * 2.5) * 1.2 + terrainHeight(nx,nz);
-          f.group.rotation.y = Math.atan2(nx - f.group.position.x, nz - f.group.position.z);
-          f.group.position.set(nx, ny, nz);
-          wildlifeFlight(f,elapsed);
-          const flap = Math.sin(elapsed * f.flapSpeed + f.phase) * 0.85;
-          f.wL.rotation.z = flap;
-          f.wR.rotation.z = -flap;
-        });
+        flyers.forEach(f=>updateAutonomousFlight(f,dt,elapsed));
+        updateSwimmingFrog(dt,elapsed);
 
         // Respiración del Sapo
         toadBody.scale.set(1.15 + Math.sin(elapsed * 2.6) * 0.04, 0.82 - Math.sin(elapsed * 2.6) * 0.03, 1.25);
@@ -10224,10 +10197,7 @@ THE SOFTWARE.
         if (bDir.length() < 0.6) beetleIdx = (beetleIdx + 1) % beetlePts.length;
         else if(!beetle.userData.watching) { bDir.normalize(); beetle.position.addScaledVector(bDir, 6.0 * diffCfg.enemySpeedMul * dt); beetle.rotation.y = Math.atan2(bDir.x, bDir.z); }
 
-        const sTarget = spiderPts[spiderIdx];
-        const sDir = new THREE.Vector3().subVectors(sTarget, spider.position);sDir.y=0;
-        if (sDir.length() < 0.6) spiderIdx = (spiderIdx + 1) % spiderPts.length;
-        else { sDir.normalize(); spider.position.addScaledVector(sDir, 5.5 * diffCfg.enemySpeedMul * dt); spider.rotation.y = Math.atan2(sDir.x, sDir.z); }
+        updateWanderingSpider(dt,elapsed,diffCfg);
         beetle.position.y=terrainHeight(beetle.position.x,beetle.position.z);spider.position.y=terrainHeight(spider.position.x,spider.position.z);
         spiderLegs.forEach((sl) => {
           sl.rotation.x = Math.sin(elapsed * 14 + sl.userData.phase) * 0.4;
@@ -10283,7 +10253,7 @@ THE SOFTWARE.
           if (!freeExplore) timeLeft -= dt;
           if (!freeExplore && timeLeft <= 0) {
             timeLeft = 0; SFX.lose();
-            endGame(false, 'Se acabó el tiempo antes de completar las 10 migas.');
+            endGame(false, 'Se acabó el tiempo antes de completar las 10 mangos.');
           }
 
           if (pState.invulnTimer > 0) {
@@ -10298,6 +10268,8 @@ THE SOFTWARE.
             if (pState.speedBoostTimer <= 0) speedBadge.classList.add('hidden');
           }
 
+          treeClimbCooldown=Math.max(0,treeClimbCooldown-dt);
+          if(treeClimb){updateTreeClimb(dt);updateFollowCamera(dt);sunLight.position.set(playerGroup.position.x+35,playerGroup.position.y+55,playerGroup.position.z+28);sunLight.target.position.copy(playerGroup.position);renderGarden();return;}
           const onBridge = pState.onGround && bridgeHeight(playerGroup.position) > 0;
           const curSpeed = pState.baseSpeed * (pState.speedBoostTimer > 0 ? 1.65 : 1.0) * (onBridge ? 1.18 : 1);
           const fwdInput = (input.forward ? 1 : 0) - (input.backward ? 1 : 0) + touchMove.y;
@@ -10309,10 +10281,6 @@ THE SOFTWARE.
           const camRightX = Math.cos(camYaw), camRightZ = -Math.sin(camYaw);
           let mx = camFwdX * fwdInput + camRightX * sideInput;
           let mz = camFwdZ * fwdInput + camRightZ * sideInput;
-          if (tryAutoClimb(mx, mz, dt)) {
-            updateHiveVisit(dt, elapsed);
-            return;
-          }
 
           gardenStepStart.copy(playerGroup.position);
           // Aplicar retroceso si fue golpeado
@@ -10410,9 +10378,9 @@ THE SOFTWARE.
           updateNewEnemies(dt, diffCfg);
 
           // Sapo Gigante en su Charco (saca la lengua periódicamente si estás cerca)
-          const dToad = Math.hypot(playerGroup.position.x - toadPos.x, playerGroup.position.z - toadPos.z);
+          const dToad = Math.hypot(playerGroup.position.x - toadGroup.position.x, playerGroup.position.z - toadGroup.position.z);
           if (!freeExplore && dToad < 15) {
-            toadGroup.rotation.y = Math.atan2(playerGroup.position.x - toadPos.x, playerGroup.position.z - toadPos.z);
+            toadGroup.rotation.y = Math.atan2(playerGroup.position.x - toadGroup.position.x, playerGroup.position.z - toadGroup.position.z);
             toadTongueTimer -= dt;
             if (toadTongueTimer <= 0 && toadTongueActive <= 0) {
               toadTongueActive = 0.45;
@@ -10425,7 +10393,7 @@ THE SOFTWARE.
             const ext = Math.sin((1 - toadTongueActive / 0.45) * Math.PI) * 11.5;
             tonguePivot.scale.z = Math.max(0.1, ext);
             if (ext > 3 && dToad <= ext + 2.4 && playerGroup.position.y < 2.2 && !(pState.onGround && bridgeHeight(playerGroup.position) > 0)) {
-              applyDamage(toadPos, '🐸 ¡Lengüetazo del Sapo Gigante!');
+              applyDamage(toadGroup.position, '🐸 ¡Lengüetazo del Sapo Gigante!');
             }
             if (toadTongueActive <= 0) { tonguePivot.visible = false; tonguePivot.scale.z = 0.01; }
           }
@@ -10523,7 +10491,7 @@ THE SOFTWARE.
         ],
         hormiguero:[
           {id:'entrada',name:'Vestíbulo de raíces',floor:1,links:['despensa','criadero','reina_hogar'],hint:'Bienvenida a casa. Explora las cámaras y vuelve por la salida marcada.'},
-          {id:'despensa',name:'Despensa de la colonia',floor:1,links:['entrada','jardin_raices'],hint:'Aquí las obreras guardan las provisiones. Las migas se siguen entregando en la entrada del jardín.'},
+          {id:'despensa',name:'Despensa de la colonia',floor:1,links:['entrada','jardin_raices'],hint:'Aquí las obreras guardan las provisiones. Las mangos se siguen entregando en la entrada del jardín.'},
           {id:'criadero',name:'Cámara de las pequeñas',floor:2,links:['entrada','reina_hogar'],hint:'Las cuidadoras protegen los huevos sobre camas de hojas.'},
           {id:'jardin_raices',name:'Jardín de raíces',floor:2,links:['despensa'],hint:'Este rincón nació con el esfuerzo de tu colonia. Disfruta del nuevo hogar.'},
           {id:'reina_hogar',name:'Cámara de la reina',floor:2,links:['entrada','criadero'],hint:'Acércate a la reina para saludarla. El hormiguero es un lugar seguro.'}
@@ -10545,7 +10513,7 @@ THE SOFTWARE.
           { id:'refugio', name:'Refugio olvidado', floor:1, color:0x72b8c7, links:['papel'], task:'insignia2', secret:true, hint:'Encuentra la insignia azul en el refugio.' },
           { id:'vigia', name:'Puesto de vigilancia', floor:2, color:0xb097c9, links:['entrada','altura'], guard:true, maze:true, hint:'Escóndete tras las fibras azules cuando se acerque la guardiana.' },
           { id:'altura', name:'Pasarela del viento', floor:3, color:0xc3c9dd, links:['vigia','tesoro'], ramp:true, hint:'La puerta del tesoro se abre con las dos insignias. Cruza la pasarela.' },
-          { id:'tesoro', name:'Bóveda de la miga', floor:3, color:0xe3bc87, links:['altura','entrada'], final:true, guard:true, hint:'Recoge la miga dorada y usa el atajo. Debes entregarla en el hormiguero.' }
+          { id:'tesoro', name:'Bóveda de la mango', floor:3, color:0xe3bc87, links:['altura','entrada'], final:true, guard:true, hint:'Recoge la resina y usa el atajo. Debes entregarla en el hormiguero.' }
         ]
       };
       let expeditionSave = { picnic:{seen:[],tasks:[],last:'entrada'}, hormiguero:{seen:[],tasks:[],last:'entrada'}, colmena:{ seen:[], tasks:[], last:'entrada' }, avispero:{ seen:[], tasks:[], last:'entrada' } };
@@ -10914,7 +10882,7 @@ THE SOFTWARE.
         if(id==='entrada'){const sign=label('Salida al jardín',0,2.8,hiveExitZ+.8);const exit=propRing(g,lamp,0,.06,hiveExitZ,1.25,.1);}
         for(const [x,z]of [[-9,-6],[9,-6],[-8,6],[8,6]]){propCylinder(g,dirt,x,.6,z,1.2,1.7,1.2);propBall(g,lamp,x,1.5,z,.45,.7,.45);}
         if(id==='despensa'){
-          label('Migas de esta partida: '+deliveredCrumbs,-5,3.7,-5);
+          label('Mangos de esta partida: '+deliveredCrumbs,-5,3.7,-5);
           for(let i=0;i<7;i++){const x=-7+(i%3)*1.2,z=-4-Math.floor(i/3)*1.25;propMesh(g,new THREE.DodecahedronGeometry(.6,0),food,x,.8,z);}
           for(let i=0;i<3;i++)propBall(g,leaf,5+i*.65,.25,-5-i*.5,1.25,.18,1.8);
         }
@@ -11181,6 +11149,8 @@ THE SOFTWARE.
         return (x-a.x-t*dx)**2+(z-a.z-t*dz)**2;
       }
       function dryGardenPosition(x,z){
+        const inPond=((x-frogPond.x)/frogPond.rx)**2+((z-frogPond.z)/frogPond.rz)**2<1.06;
+        if(inPond&&!(bridgeBuilt&&Math.abs(z-bridgeZ)<bridgeHalfWidth+.25&&Math.abs(x-bridgeCenterX)<bridgeHalfLength+.6))return false;
         if(terrainPuddles.some(p=>Math.hypot(x-p.x,z-p.z)<p.radius+shoreClearance))return false;
         if(inGardenCore(x,z))return true;
         let inside=false;
@@ -11208,6 +11178,8 @@ THE SOFTWARE.
           const fx=THREE.MathUtils.clamp(position.x,b.minX,b.maxX),fz=THREE.MathUtils.clamp(position.z,b.minZ,b.maxZ);
           if(Math.hypot(position.x-gx,position.z-gz)<Math.hypot(position.x-fx,position.z-fz)){x=gx;z=gz;}else{x=fx;z=fz;}
         }
+        const pondD=Math.hypot((x-frogPond.x)/frogPond.rx,(z-frogPond.z)/frogPond.rz);
+        if(pondD<1.04&&!dryGardenPosition(x,z)){const angle=Math.atan2((z-frogPond.z)/frogPond.rz,(x-frogPond.x)/frogPond.rx);x=frogPond.x+Math.cos(angle)*frogPond.rx*1.04;z=frogPond.z+Math.sin(angle)*frogPond.rz*1.04;}
         for(const puddle of terrainPuddles){const dx=x-puddle.x,dz=z-puddle.z,d=Math.hypot(dx,dz),r=puddle.radius+shoreClearance+.05;if(d<r){x=puddle.x+(d?dx/d:1)*r;z=puddle.z+(d?dz/d:0)*r;}}
         const dx=position.x-x,dz=position.z-z,steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.5)),sx=dx/steps,sz=dz/steps;
         for(let i=0;i<steps;i++){
@@ -11253,7 +11225,7 @@ THE SOFTWARE.
       const forestMaterials={
         bark:new THREE.MeshStandardMaterial({map:woodTex,color:0x9c805e,roughness:1}),
         leaf:new THREE.MeshStandardMaterial({color:0x446b37,roughness:1}),
-        moss:new THREE.MeshStandardMaterial({color:0x648040,roughness:1}),
+        moss:new THREE.MeshStandardMaterial({color:0x303c24,roughness:1}),
         stone:new THREE.MeshStandardMaterial({color:0x868574,roughness:1}),
         cap:new THREE.MeshStandardMaterial({color:0xbe7047,roughness:.95}),
         stem:new THREE.MeshStandardMaterial({color:0xd4c39b,roughness:1})
@@ -11316,7 +11288,7 @@ THE SOFTWARE.
           legacyMushroomSeeds.push({x,z,height:size*1.85});
           forestInstance(x,z,'detail','trunk','stem',new THREE.Vector3(x,size*.7,z),new THREE.Vector3(size*.18,size*1.4,size*.18));
           forestInstance(x,z,'detail','cap','cap',new THREE.Vector3(x,size*1.35,z),new THREE.Vector3(size,size*.5,size));
-          for(let j=0;j<3;j++)forestInstance(x,z,'detail','ball','moss',new THREE.Vector3(x+Math.cos(j*2)*1.5,.3,z+Math.sin(j*2)*1.5),new THREE.Vector3(.35,.25,1.3),j*2);
+          // The photographic ground and nearby leaf litter replace the former green mushroom blobs.
         }
       }
       // A distinct mushroom grove at the end of the south fork.
@@ -11557,23 +11529,35 @@ THE SOFTWARE.
       const bankTexture=forestTexture.clone();bankTexture.repeat.set(1,1);bankTexture.needsUpdate=true;
       const bankMaterial=new THREE.MeshStandardMaterial({map:bankTexture,color:0x9f9271,roughness:1,side:THREE.DoubleSide});
       const riverMaterial=new THREE.MeshStandardMaterial({color:0x527c78,roughness:.18,metalness:.16,envMapIntensity:.9,side:THREE.DoubleSide});
-      riverMaterial.onBeforeCompile=shader=>{
-        shader.uniforms.visualTime=visualTime;
-        shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 riverUv; varying vec3 riverWorld;').replace('#include <begin_vertex>','#include <begin_vertex>\nriverUv=uv;riverWorld=(modelMatrix*vec4(position,1.0)).xyz;');
-        shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float visualTime; varying vec2 riverUv; varying vec3 riverWorld;').replace('#include <color_fragment>',`#include <color_fragment>
-          float flow=riverUv.x-visualTime*1.35;
-          float wave=sin(flow*2.3+riverUv.y*14.0)*sin(flow*.57-riverUv.y*8.0);
-          float ripple=smoothstep(.82,.99,sin(flow*4.0+riverUv.y*31.0+wave));
-          float bank=smoothstep(.29,.49,abs(riverUv.y-.5));
-          vec3 viewDir=normalize(cameraPosition-riverWorld);
-          float reflection=pow(1.0-abs(viewDir.y),2.5);
-          vec3 tint=mix(vec3(.018,.055,.035),vec3(.065,.085,.043),bank*.66);
-          tint+=vec3(.025,.04,.04)*reflection;
-          tint+=vec3(.012,.018,.015)*ripple*(.25+bank*.5);
-          diffuseColor.rgb=tint;`);
-        shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(normal+vec3(sin(riverUv.x*2.0-visualTime*.9)*.025,cos(riverUv.x*1.4+riverUv.y*8.0-visualTime*.6)*.02,0.0));');
-        shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',THREE.ShaderChunk.fog_fragment.replace('fogColor, fogFactor','fogColor, fogFactor*.14'));
-      };
+      configureWoodlandWater(riverMaterial,false);
+      configureWoodlandWater(waterMat,true);
+
+      function configureWoodlandWater(material,calm){
+        material.color.setHex(0xffffff);material.roughness=calm?.12:.19;material.metalness=0;
+        material.envMapIntensity=1.15;material.transparent=true;material.opacity=calm?.78:.92;material.depthWrite=false;
+        material.userData.waterMode=calm?'still':'stream';
+        material.onBeforeCompile=shader=>{
+          shader.uniforms.visualTime=visualTime;shader.uniforms.waterCalm={value:calm?1:0};
+          shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 riverUv; varying vec3 riverWorld;').replace('#include <begin_vertex>','#include <begin_vertex>\nriverUv=uv;riverWorld=(modelMatrix*vec4(position,1.0)).xyz;');
+          shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float visualTime;uniform float waterCalm;varying vec2 riverUv;varying vec3 riverWorld;').replace('#include <color_fragment>',`#include <color_fragment>
+            vec2 waterP=riverWorld.xz;
+            float shore=mix(smoothstep(.30,.50,abs(riverUv.y-.5)),smoothstep(.68,1.0,length(riverUv-.5)*2.0),waterCalm);
+            vec3 deep=vec3(.012,.032,.024),shallow=vec3(.065,.061,.033);
+            diffuseColor.rgb=mix(deep,shallow,shore);
+            diffuseColor.a*=mix(1.0,.22,shore);
+          `).replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+            float waterTime=visualTime*mix(.65,.16,waterCalm);
+            float a=dot(riverWorld.xz,vec2(.74,.33))-waterTime;
+            float b=dot(riverWorld.xz,vec2(-1.17,1.83))+waterTime*.62;
+            float c=dot(riverWorld.xz,vec2(3.1,2.4))-waterTime*1.7;
+            float strength=mix(1.0,.36,waterCalm);
+            vec2 slope=(vec2(.74,.33)*cos(a)*.055+vec2(-1.17,1.83)*cos(b)*.018+vec2(3.1,2.4)*cos(c)*.0035)*strength;
+            normal=normalize(mat3(viewMatrix)*vec3(-slope.x,1.0,-slope.y));
+          `);
+        };
+        material.needsUpdate=true;
+      }
+
       function riverRibbon(points,width,y,material,startDistance,isWater,innerSide=0){
         const vertices=[],uv=[],indices=[];let distance=startDistance;
         points.forEach((p,i)=>{
@@ -11610,8 +11594,8 @@ THE SOFTWARE.
         scene.background=texture;gardenSky.visible=false;
         scene.fog.color.setHex(0x9ba98d).convertSRGBToLinear();scene.fog.density=settingFog.classList.contains('active')?.008:0;
         const pmrem=new THREE.PMREMGenerator(renderer),environment=pmrem.fromEquirectangular(texture);
-        riverMaterial.envMap=environment.texture;riverMaterial.needsUpdate=true;
-        for(const puddle of terrainPuddles){const water=riverMaterial.clone();water.onBeforeCompile=riverMaterial.onBeforeCompile;water.transparent=true;water.opacity=.85;water.depthWrite=false;water.roughness=.13;water.metalness=.08;puddle.mesh.material=water;}
+        riverMaterial.envMap=environment.texture;riverMaterial.needsUpdate=true;waterMat.envMap=environment.texture;waterMat.needsUpdate=true;
+        for(const puddle of terrainPuddles){const water=riverMaterial.clone();configureWoodlandWater(water,true);puddle.mesh.material=water;}
         pmrem.dispose();
         container.dataset.forestBackdrop='ready';container.dataset.riverReflection='landscape-only';
       },undefined,error=>{container.dataset.forestBackdrop='fallback';console.error('Panorama del bosque:',error);});
@@ -11637,10 +11621,12 @@ THE SOFTWARE.
             naturalTreeSources.set(name+':'+lod,{root,height,minY:bounds.min.y});
           })));
           function plant(species,x,z,height,angle,distant=false){
-            const pivot=new THREE.Group();pivot.position.set(x,terrainHeight(x,z),z);pivot.rotation.y=angle;naturalTreeGroup.add(pivot);
+            if(!distant)height*=1.3;
+            const pivot=new THREE.Group();pivot.position.set(x,terrainHeight(x,z),z);pivot.rotation.y=angle;if(!distant)pivot.scale.set(1.5,1,1.5);naturalTreeGroup.add(pivot);
             const versions=[1,2].map(lod=>{const source=naturalTreeSources.get(species+':'+lod),root=source.root.clone(true),scale=height/source.height;root.scale.multiplyScalar(scale);root.position.y-=source.minY*scale;pivot.add(root);return root;});
             pivot.updateMatrixWorld(true);const sphere=new THREE.Box3().setFromObject(pivot).getBoundingSphere(new THREE.Sphere());
-            naturalTrees.push({pivot,versions,sphere,x,z,height,distant});
+            const record={pivot,versions,sphere,x,z,height,distant};
+            naturalTrees.push(record);if(!distant)prepareClimbableTree(record);
           }
           gardenTreeRecords.forEach((tree,i)=>plant(species[i%3],tree.x,tree.z,tree.height,tree.x*.26));
           forestTrees.forEach((tree,i)=>plant(tree.height>150?'european-beech':species[i%2],tree.x,tree.z,tree.height,tree.z*.17));
@@ -11651,6 +11637,7 @@ THE SOFTWARE.
             plant(i%3?'grey-alder':'silver-birch',x,z,26+(i%5)*3.1,i*.71,true);
           }
           gardenTreeRecords.forEach(tree=>tree.root.visible=false);legacyGiantTreeMeshes.forEach(mesh=>mesh.visible=false);
+          createFallenLogs();initializeFruitGrove();
           closeViewBounds=new WeakMap();container.dataset.naturalTrees='ready';
         }catch(error){container.dataset.naturalTrees='fallback';console.error('Árboles naturales:',error);}
         finally{compressed.dispose();}
@@ -11660,7 +11647,7 @@ THE SOFTWARE.
         for(const tree of naturalTrees){
           const distance=Math.hypot(camera.position.x-tree.x,camera.position.z-tree.z);
           tree.pivot.visible=distance<(tree.distant?130:closeViewRange()+tree.height*.23)&&gardenFrustum.intersectsSphere(tree.sphere);
-          const detailed=!tree.distant&&distance<(qualityIndex===0?18:qualityIndex===1?28:43);
+          const detailed=qualityIndex>0&&!tree.distant&&distance<(qualityIndex===1?28:43);
           tree.versions[0].visible=detailed;tree.versions[1].visible=!detailed;
         }
       }
@@ -11686,6 +11673,7 @@ THE SOFTWARE.
           height*=mask;
         }
         for(const p of terrainPuddles){const d=Math.hypot(x-p.x,z-p.z)/(p.radius*1.65);if(d<1)height-=.62*(1-d*d)**2;}
+        const pondDistance=Math.hypot((x-frogPond.x)/frogPond.rx,(z-frogPond.z)/frogPond.rz);if(pondDistance<1)height-=.85*(1-pondDistance*pondDistance)**2;
         return height;
       }
       function terrainHeight(x,z){
@@ -11694,13 +11682,14 @@ THE SOFTWARE.
         const fx=u-ix,fz=v-iz,i=iz*g.cols+ix,a=g.heights[i],b=g.heights[i+1],c=g.heights[i+g.cols],d=g.heights[i+g.cols+1];
         return fx+fz<=1?a+(b-a)*fx+(c-a)*fz:d+(c-d)*(1-fx)+(b-d)*(1-fz);
       }
-      function gardenFloor(position){const bridge=bridgeHeight(position),height=terrainHeight(position.x,position.z);return bridge>0?Math.max(bridge,height):height;}
+      function gardenFloor(position){const bridge=bridgeHeight(position),height=Math.max(terrainHeight(position.x,position.z),fallenLogHeight(position.x,position.z));return bridge>0?Math.max(bridge,height):height;}
       function insideTerrain(x,z){
         let inside=false;for(let i=0,j=boundaryContour.length-1;i<boundaryContour.length;j=i++){
           const [ax,az]=boundaryContour[i],[bx,bz]=boundaryContour[j];if((az>z)!==(bz>z)&&x<(bx-ax)*(z-az)/(bz-az)+ax)inside=!inside;
         }return inside;
       }
       function initializeTerrain(){
+        for(let i=0;i<64;i++){const a=i*Math.PI/32,b=(i+1)*Math.PI/32;terrainPuddleEdges.push({a:{x:frogPond.x+Math.cos(a)*frogPond.rx*1.03,z:frogPond.z+Math.sin(a)*frogPond.rz*1.03},b:{x:frogPond.x+Math.cos(b)*frogPond.rx*1.03,z:frogPond.z+Math.sin(b)*frogPond.rz*1.03}});}
         // Clearings only: no puddles on paths, doorways, collectibles or enemy arenas.
         const candidates=[[-55,61],[46,55],[-67,-57],[62,-60],[132,36],[164,84],[224,-63],[273,57],[309,83],[287,-73],[132,-76],[187,110],[246,-118]];
         for(const [x,z] of candidates){
@@ -11744,9 +11733,9 @@ THE SOFTWARE.
         giantForest.traverse(o=>{if(o.isInstancedMesh)lift(o);});
         for(const p of terrainPuddles){
           const vertices=[p.x,-.22,p.z],uv=[.5,.5],indices=[],steps=48;
-          for(let i=0;i<=steps;i++){const a=i/steps*Math.PI*2,r=p.radius*(.91+.065*Math.sin(a*3+.7)+.025*Math.sin(a*7));vertices.push(p.x+Math.cos(a)*r,-.22,p.z+Math.sin(a)*r);uv.push(i/5,.5+.48*Math.sin(a));if(i)indices.push(0,i+1,i);}
+          for(let i=0;i<=steps;i++){const a=i/steps*Math.PI*2,r=p.radius*(.91+.065*Math.sin(a*3+.7)+.025*Math.sin(a*7));vertices.push(p.x+Math.cos(a)*r,-.22,p.z+Math.sin(a)*r);uv.push(.5+Math.cos(a)*.5,.5+Math.sin(a)*.5);if(i)indices.push(0,i+1,i);}
           const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();geo.computeBoundingSphere();
-          const mesh=new THREE.Mesh(geo,riverMaterial);mesh.name='Charco del bosque';terrainGroup.add(mesh);terrainTiles.push({mesh,sphere:geo.boundingSphere.clone()});p.mesh=mesh;
+          const calmWater=riverMaterial.clone();configureWoodlandWater(calmWater,true);const mesh=new THREE.Mesh(geo,calmWater);mesh.name='Charco del bosque';terrainGroup.add(mesh);terrainTiles.push({mesh,sphere:geo.boundingSphere.clone()});p.mesh=mesh;
           const rimVertices=[],rimIndices=[],rimFade=[];
           for(let i=0;i<=steps;i++){
             const a=i/steps*Math.PI*2;
@@ -11885,6 +11874,10 @@ THE SOFTWARE.
 
       const woodlandPlantShapes=new Map(),woodlandFlowerMaterials=new Map();
       const woodlandLeafMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide,roughness:.96,metalness:0});
+      woodlandLeafMaterial.onBeforeCompile=shader=>{
+        shader.uniforms.visualTime=visualTime;shader.uniforms.windStrength=windStrength;
+        shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float visualTime,windStrength;').replace('#include <begin_vertex>','#include <begin_vertex>\nfloat leafWind=sin(visualTime*1.25+modelMatrix[3].x*.17+modelMatrix[3].z*.11)*windStrength;\ntransformed.x+=leafWind*position.y*position.y*.055;\ntransformed.z+=sin(visualTime*.8+position.y*4.0)*windStrength*position.y*.015;');
+      };
       function woodlandFlowerMaterial(source){
         if(woodlandFlowerMaterials.has(source))return woodlandFlowerMaterials.get(source);
         const material=source.clone();material.roughness=.94;material.metalness=0;
@@ -11909,16 +11902,24 @@ THE SOFTWARE.
             if(i){const n=start+(i-1)*3;indices.push(n,n+3,n+1,n+1,n+3,n+4,n+1,n+4,n+2,n+2,n+4,n+5);}
           });
         }
-        if(kind==='fern'){
-          for(let f=0;f<7;f++){
+        if(/^flower/.test(kind)){
+          const stem=[new THREE.Vector3(0,0,0),new THREE.Vector3(.025,.34,0),new THREE.Vector3(-.02,.68,.015),new THREE.Vector3(0,1,0)];strip(stem,[.012,.011,.009,.006],base);
+          for(let n=0;n<3;n++){const a=n*2.4,pts=[],widths=[];for(let j=0;j<=6;j++){const t=j/6;pts.push(new THREE.Vector3(Math.cos(a)*t*.32,.22+n*.19+t*.10-t*t*.08,Math.sin(a)*t*.32));widths.push(Math.sin(t*Math.PI)*.055);}strip(pts,widths,leaf);}
+          const petal=new THREE.Color(kind==='flower1'?0xb4a1ae:kind==='flower2'?0xc8bb78:0xd6d1ba).convertSRGBToLinear();
+          for(let n=0;n<13;n++){const a=n*Math.PI*2/13,pts=[],widths=[];for(let j=0;j<=7;j++){const t=j/7,r=.035+t*.23;pts.push(new THREE.Vector3(Math.cos(a)*r,1+.035*Math.sin(t*Math.PI)-.055*t*t,Math.sin(a)*r));widths.push(Math.sin(t*Math.PI)*.035);}strip(pts,widths,petal);}
+          const center=positions.length/3,color=new THREE.Color(0x9a7332).convertSRGBToLinear();positions.push(0,1.018,0);colors.push(color.r,color.g,color.b);
+          for(let n=0;n<=16;n++){const a=n*Math.PI*2/16;positions.push(Math.cos(a)*.065,1.005,Math.sin(a)*.065);colors.push(color.r*.7,color.g*.7,color.b*.7);if(n)indices.push(center,center+n+1,center+n);}
+        }else if(kind==='fern'||kind==='fernLow'){
+          const fronds=kind==='fernLow'?5:7,pairs=kind==='fernLow'?7:10,steps=kind==='fernLow'?3:4;
+          for(let f=0;f<fronds;f++){
             const angle=f*2.399,reach=.72+(f%3)*.13,height=.78+(f%2)*.16;
             const at=t=>new THREE.Vector3(Math.cos(angle)*reach*t,.025+Math.sin(t*Math.PI*.68)*height,Math.sin(angle)*reach*t);
             const stem=Array.from({length:9},(_,i)=>at(i/8));strip(stem,stem.map((_,i)=>.008*(1-i/10)),base);
-            for(let j=1;j<=10;j++){
-              const t=.1+j*.075,origin=at(t),length=(.05+.24*Math.sin(t*Math.PI))*(1-t*.5);
+            for(let j=1;j<=pairs;j++){
+              const t=.1+j*.75/pairs,origin=at(t),length=(.05+.24*Math.sin(t*Math.PI))*(1-t*.5);
               for(const side of [-1,1]){
                 const a=angle+side*1.08,pts=[],widths=[];
-                for(let k=0;k<=4;k++){const u=k/4;pts.push(new THREE.Vector3(origin.x+Math.cos(a)*length*u,origin.y+.045*Math.sin(u*Math.PI)-.075*u*u,origin.z+Math.sin(a)*length*u));widths.push(Math.sin(u*Math.PI)*length*.19*(k%2?.86:1));}
+                for(let k=0;k<=steps;k++){const u=k/steps;pts.push(new THREE.Vector3(origin.x+Math.cos(a)*length*u,origin.y+.045*Math.sin(u*Math.PI)-.075*u*u,origin.z+Math.sin(a)*length*u));widths.push(Math.sin(u*Math.PI)*length*.19*(k%2?.86:1));}
                 strip(pts,widths,f===6?leaf.clone().lerp(dry,.38):leaf);
               }
             }
@@ -11931,8 +11932,8 @@ THE SOFTWARE.
           }
         }else{
           for(let b=0;b<11;b++){
-            const a=b*2.399,h=.45+(b%5)*.13,lean=.16+(b%3)*.11,pts=[],widths=[];
-            for(let j=0;j<=7;j++){const t=j/7;pts.push(new THREE.Vector3(Math.cos(a)*(.035+lean*t*t),h*(t-.18*t*t*t),Math.sin(a)*(.035+lean*t*t)));widths.push((.012+(b%3)*.005)*(1-t)**.8);}
+            const a=b*2.399,h=.45+(b%5)*.13,lean=.30+(b%3)*.14,pts=[],widths=[];
+            for(let j=0;j<=7;j++){const t=j/7;pts.push(new THREE.Vector3(Math.cos(a)*(.035+lean*t*t),h*(t-.32*t*t*t),Math.sin(a)*(.035+lean*t*t)));widths.push((.012+(b%3)*.005)*(1-t)**.8);}
             strip(pts,widths,b%4===0?dry:leaf);
           }
         }
@@ -11940,10 +11941,10 @@ THE SOFTWARE.
         woodlandPlantShapes.set(kind,geometry);return geometry;
       }
       function mountWoodlandPlant(parent,key,options={},previous=parent.children.slice()){
-        const shape=key==='fern'?'fern':key==='clover'?'clover':'grass',geometry=woodlandPlantShape(shape);
-        const mesh=new THREE.Mesh(geometry,woodlandLeafMaterial);mesh.name='Modelo '+key;
+        const shape=/^flower/.test(key)?key:key==='fern'?'fern':key==='clover'?'clover':'grass',geometry=woodlandPlantShape(shape);
+        const mesh=new THREE.Mesh(geometry,woodlandLeafMaterial);mesh.name='Modelo '+key;mesh.userData.woodlandShape=shape;
         const requested=options.height||2;
-        const height=shape==='fern'?THREE.MathUtils.clamp(requested*.64,.65,2.25):shape==='clover'?THREE.MathUtils.clamp(requested*.5,.22,.7):THREE.MathUtils.clamp(requested*.56,.35,2.5);
+        const height=/^flower/.test(shape)?THREE.MathUtils.clamp(requested*.65,1.1,3):shape==='fern'?THREE.MathUtils.clamp(requested*.64,.65,2.25):shape==='clover'?THREE.MathUtils.clamp(requested*.5,.22,.7):THREE.MathUtils.clamp(requested*.56,.35,2.5);
         mesh.scale.setScalar(height/(geometry.boundingBox.max.y-geometry.boundingBox.min.y));
         mesh.position.y=-geometry.boundingBox.min.y*mesh.scale.y;mesh.rotation.y=options.angle||0;mesh.receiveShadow=true;
         previous.forEach(o=>o.removeFromParent());parent.add(mesh);parent.userData.woodlandPlant=true;
@@ -11955,7 +11956,7 @@ THE SOFTWARE.
         for(const plant of worldGroup.children){
           if(!plant.userData.redistributePlant)continue;
           const kind=plant.userData.plantKind;
-          if(/^(fern|grassTall|clover)$/.test(kind)&&!pending.has(plant)){
+          if(/^(fern|grassTall|clover|flower[0-9]*)$/.test(kind)&&!pending.has(plant)){
             const height=kind==='fern'?2.8:kind==='clover'?.9:3.4;
             mountWoodlandPlant(plant,kind,{height,angle:plant.position.x*.17});
           }else if(!pending.has(plant))plant.traverse(o=>{if(o.isMesh)o.material=Array.isArray(o.material)?o.material.map(woodlandFlowerMaterial):woodlandFlowerMaterial(o.material);});
@@ -11966,13 +11967,302 @@ THE SOFTWARE.
         attr.needsUpdate=true;grassMat.roughness=meadowMat.roughness=.96;grassMat.metalness=meadowMat.metalness=0;
         grassTiles.forEach(tile=>{for(let i=0;i<tile.count;i++){const warm=i%5===0;color.setRGB(warm?.78:.8,warm?.68:.86,warm?.48:.72);tile.mesh.setColorAt(i,color);}tile.mesh.instanceColor.needsUpdate=true;});
         swayingPlants.forEach(p=>{if(p.obj.userData.redistributePlant)p.amp*=.55;});
+        worldGroup.children.forEach(o=>{if(o.userData.redistributePlant&&!o.userData.vegetationEnlarged){o.scale.multiplyScalar(2);o.userData.vegetationEnlarged=true;}});
+        const scaleMatrix=new THREE.Matrix4();
+        grassTiles.forEach(tile=>{for(let i=0;i<tile.count;i++){tile.mesh.getMatrixAt(i,scaleMatrix);scaleMatrix.scale(new THREE.Vector3(2,2,2));tile.mesh.setMatrixAt(i,scaleMatrix);}tile.mesh.instanceMatrix.needsUpdate=true;tile.mesh.boundingSphere.radius+=2;});
         closeViewBounds=new WeakMap();container.dataset.woodlandVegetation='ready';
+      }
+
+
+
+
+
+
+      function initializeFruitGrove(){
+        if(fruitGrove.ready)return;
+        const safe=(x,z)=>dryGardenPosition(x,z)&&obstacles.every(o=>Math.hypot(x-o.x,z-o.z)>o.radius+8)&&forestTrailDistance(x,z)>9&&terrainPuddles.every(p=>Math.hypot(x-p.x,z-p.z)>p.radius+10);
+        if(!safe(fruitGrove.x,fruitGrove.z)){
+          let found=false;for(let x=280;x<325&&!found;x+=9)for(let z=-118;z<123&&!found;z+=13)if(safe(x,z)){fruitGrove.x=x;fruitGrove.z=z;found=true;}
+        }
+        const bush=new THREE.Group();bush.name='Arbusto de mangos';bush.position.set(fruitGrove.x,terrainHeight(fruitGrove.x,fruitGrove.z),fruitGrove.z);worldGroup.add(bush);fruitGrove.group=bush;
+        const twig=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.10,1,6),new THREE.MeshStandardMaterial({map:woodTex,color:0x63513b,roughness:1}),12),dummy=new THREE.Object3D();
+        for(let i=0;i<12;i++){const a=i*2.399,h=2.5+i%4*.65;dummy.position.set(Math.cos(a)*.8,h*.5,Math.sin(a)*.8);dummy.rotation.set(Math.sin(a)*.3,a,Math.cos(a)*.3);dummy.scale.set(1,h,1);dummy.updateMatrix();twig.setMatrixAt(i,dummy.matrix);}twig.frustumCulled=false;bush.add(twig);
+        const leaf=woodlandPlantShape('clover'),leaves=new THREE.InstancedMesh(leaf,woodlandLeafMaterial,100);
+        for(let i=0;i<100;i++){const a=i*2.399,r=.6+(i%7)*.4;dummy.position.set(Math.cos(a)*r,2+(i%11)*.28,Math.sin(a)*r);dummy.rotation.set((i%3-.9)*.2,a,(i%5-2)*.12);dummy.scale.set(1.7,1.4,2.6);dummy.updateMatrix();leaves.setMatrixAt(i,dummy.matrix);}leaves.frustumCulled=false;bush.add(leaves);
+        fruitGrove.ready=true;
+        spawnPts.forEach((pt,i)=>{const r=3.7+i%3*.7;pt.x=fruitGrove.x+Math.cos(i*2.399)*r;pt.z=fruitGrove.z+Math.sin(i*2.399)*r;});
+        crumbs.forEach((c,i)=>{if(!c.userData.collected&&!c.userData.delivered&&spawnPts[i])c.position.set(spawnPts[i].x,terrainHeight(spawnPts[i].x,spawnPts[i].z)+.36,spawnPts[i].z);});
+        container.dataset.fruitGrove='ready';
+      }
+      function updateFruitGrove(){if(fruitGrove.group)fruitGrove.group.visible=!currentHive&&Math.hypot(camera.position.x-fruitGrove.x,camera.position.z-fruitGrove.z)<closeViewRange()+8;}
+
+      const fallenLogs=[],fallenLogGroup=new THREE.Group();fallenLogGroup.name='Troncos caídos y cortezas rotas';
+      function mergeLogGeometry(parts){
+        const vertices=[],normals=[],uvs=[];
+        for(const part of parts){const g=part.geometry.toNonIndexed();g.applyMatrix4(part.matrix);vertices.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array);uvs.push(...g.attributes.uv.array);g.dispose();}
+        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.computeBoundingSphere();return g;
+      }
+      function createFallenLogs(){
+        if(fallenLogs.length)return;worldGroup.add(fallenLogGroup);
+        const bark=new THREE.MeshStandardMaterial({map:woodTex,color:0x64533d,roughness:1}),end=new THREE.MeshStandardMaterial({color:0x987749,roughness:1,side:THREE.DoubleSide});
+        end.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+          float rings=sin(length(vUv-.5)*145.0+sin(vUv.x*19.0)*.45);diffuseColor.rgb*=.72+.14*rings;`);};
+        // A tiny UV texture enables the shared cut-end grain shader on every quality setting.
+        const canvas=document.createElement('canvas');canvas.width=canvas.height=2;const paint=canvas.getContext('2d');paint.fillStyle='#ffffff';paint.fillRect(0,0,2,2);end.map=new THREE.CanvasTexture(canvas);
+        const dummy=new THREE.Object3D();
+        for(let z=-114;z<122&&fallenLogs.length<8;z+=29)for(let x=108;x<320&&fallenLogs.length<8;x+=43){
+          const length=8+fallenLogs.length%3*2,radius=.58+(fallenLogs.length%3)*.13,angle=(x*.07+z*.11)%Math.PI;
+          const dx=Math.sin(angle),dz=Math.cos(angle);
+          if(![-.5,0,.5].every(t=>vegetationSpotClear(x+dx*length*t,z+dz*length*t,3)))continue;
+          const group=new THREE.Group(),parts=[];group.position.set(x,terrainHeight(x,z),z);group.rotation.y=angle;
+          const cylinder=new THREE.CylinderGeometry(radius*.82,radius,length,12,2,true);cylinder.rotateX(Math.PI/2);cylinder.translate(0,radius*.72,0);
+          parts.push({geometry:cylinder,matrix:new THREE.Matrix4()});
+          for(let i=0;i<4;i++){const splinter=new THREE.ConeGeometry(.10+(i%2)*.04,.7+(i%3)*.22,4);dummy.position.set(Math.sin(i*2.4)*radius*.65,radius*.72+Math.cos(i*2.4)*radius*.65,length*.5);dummy.rotation.set(Math.PI/2,0,i*.7);dummy.scale.set(1,1,1);dummy.updateMatrix();parts.push({geometry:splinter,matrix:dummy.matrix.clone()});}
+          const shell=new THREE.Mesh(mergeLogGeometry(parts),bark);shell.receiveShadow=true;group.add(shell);
+          const ends=[];for(const sign of [-1,1]){const g=new THREE.CircleGeometry(radius*.81,12);dummy.position.set(0,radius*.72,sign*length*.5);dummy.rotation.set(0,sign<0?Math.PI:0,0);dummy.updateMatrix();ends.push({geometry:g,matrix:dummy.matrix.clone()});}
+          const cut=new THREE.Mesh(mergeLogGeometry(ends),end);cut.receiveShadow=true;group.add(cut);fallenLogGroup.add(group);
+          fallenLogs.push({group,x,z,length,radius,angle,y:group.position.y});
+        }
+        container.dataset.fallenLogs=String(fallenLogs.length);
+      }
+      function fallenLogHeight(x,z){
+        let height=-Infinity;for(const log of fallenLogs){const dx=x-log.x,dz=z-log.z,along=dx*Math.sin(log.angle)+dz*Math.cos(log.angle),side=dx*Math.cos(log.angle)-dz*Math.sin(log.angle);
+          if(Math.abs(along)<log.length*.5&&Math.abs(side)<log.radius)height=Math.max(height,log.y+log.radius*.72+Math.sqrt(Math.max(0,log.radius*log.radius-side*side))*Math.min(1,(log.length*.5-Math.abs(along))/.9));
+        }return height;
+      }
+      function updateFallenLogs(){fallenLogGroup.visible=!currentHive;for(const log of fallenLogs)log.group.visible=Math.hypot(log.x-camera.position.x,log.z-camera.position.z)<(qualityIndex<2?40:58);}
+
+      const smoothAnimalGeometries=new WeakMap();
+      function smoothAnimalGeometry(source){
+        if(smoothAnimalGeometries.has(source))return smoothAnimalGeometries.get(source);
+        const geometry=source.clone();geometry.computeVertexNormals();const p=geometry.attributes.position,n=geometry.attributes.normal,sums=new Map(),keys=[];
+        for(let i=0;i<p.count;i++){const key=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*100000)).join(',');keys.push(key);let sum=sums.get(key);if(!sum){sum=new THREE.Vector3();sums.set(key,sum);}sum.x+=n.getX(i);sum.y+=n.getY(i);sum.z+=n.getZ(i);}
+        for(const v of sums.values())v.normalize();for(let i=0;i<p.count;i++){const v=sums.get(keys[i]);n.setXYZ(i,v.x,v.y,v.z);}n.needsUpdate=true;smoothAnimalGeometries.set(source,geometry);return geometry;
+      }
+      const animalSurfaceMaterials=new Map();
+      function naturalAnimalMaterial(kind,source){
+        const key=kind+':'+source.uuid;if(animalSurfaceMaterials.has(key))return animalSurfaceMaterials.get(key);
+        const material=source.clone();material.metalness=0;material.flatShading=false;material.roughness=kind==='ladybug'?.38:kind==='frog'?.56:.86;material.envMapIntensity=kind==='ladybug'?.32:.12;
+        if(kind==='frog'&&source.name==='Green'){
+          material.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 animalSkinPoint;').replace('#include <begin_vertex>','#include <begin_vertex>\nanimalSkinPoint=position;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 animalSkinPoint;').replace('#include <color_fragment>',`#include <color_fragment>
+            vec3 p=animalSkinPoint;float mottling=sin(p.x*19.0+p.z*11.0)*sin(p.y*23.0-p.z*16.0)*.5+.5;
+            float pores=fract(sin(dot(floor(p.xy*160.0+p.z*47.0),vec2(127.1,311.7)))*43758.5453);
+            diffuseColor.rgb=mix(vec3(.025,.045,.012),vec3(.13,.17,.055),smoothstep(.18,.85,mottling));
+            diffuseColor.rgb*=mix(.58,1.0,smoothstep(.12,.3,pores));`);};
+        }else if(kind==='frog'&&source.name==='Yellow'){material.color.setHex(0x99956a).convertSRGBToLinear();material.roughness=.76;}
+        else if(kind==='frog'&&source.name==='Red')material.color.setHex(0x7e5740).convertSRGBToLinear();
+        if(kind==='ladybug'&&/Shell/i.test(source.name)){
+          material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+            if(diffuseColor.r>diffuseColor.g*1.3)diffuseColor.rgb*=vec3(.76,.62,.48);`);};
+        }
+        animalSurfaceMaterials.set(key,material);return material;
+      }
+      let woodlandWildlifeSeed=38216;
+      const wildlifeRandom=()=>{woodlandWildlifeSeed=(Math.imul(woodlandWildlifeSeed,1664525)+1013904223)>>>0;return woodlandWildlifeSeed/4294967296;};
+      function chooseFlightDestination(agent){
+        const ai=agent.ai,kind=agent.group.userData.animalKind||'bee',p=agent.group.position;ai.visits++;
+        if(kind==='bee'&&ai.visits%3===0){const nest=hiveSites.find(h=>h.insect==='bee');ai.destination='nest';return new THREE.Vector3(nest.x,nest.height+.5,nest.z+2.3);}
+        if(kind==='bee'||(kind==='butterfly'&&wildlifeRandom()<.5)){
+          const flowers=worldGroup.children.filter(o=>/^flower/.test(o.userData.plantKind||''));
+          if(flowers.length){const near=flowers.filter(o=>o.position.distanceToSquared(p)<85*85),list=near.length?near:flowers,flower=list[Math.floor(wildlifeRandom()*list.length)];
+            flower.updateWorldMatrix(true,true);const box=new THREE.Box3().setFromObject(flower);ai.destination='flower';return new THREE.Vector3(flower.position.x,box.max.y+.25,flower.position.z);}
+        }
+        for(let i=0;i<40;i++){
+          const x=THREE.MathUtils.clamp(p.x+(wildlifeRandom()-.5)*75,-87,322),z=THREE.MathUtils.clamp(p.z+(wildlifeRandom()-.5)*75,-127,127);
+          if(!dryGardenPosition(x,z)||obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.radius+2))continue;
+          const land=kind==='butterfly';ai.destination=land?'ground':'roam';return new THREE.Vector3(x,terrainHeight(x,z)+(land?.15:4+wildlifeRandom()*5),z);
+        }
+        ai.destination='roam';return new THREE.Vector3(p.x,terrainHeight(p.x,p.z)+5,p.z);
+      }
+      function updateAutonomousFlight(agent,dt,elapsed){
+        if(!agent.ai)agent.ai={phase:'travel',visits:0,target:null,rest:0,pending:0,destination:'roam'};
+        const ai=agent.ai,kind=agent.group.userData.animalKind||'bee';ai.pending+=dt;
+        if(agent.group.position.distanceToSquared(playerGroup.position)>55*55&&ai.pending<.25)return;
+        dt=Math.min(.35,ai.pending);ai.pending=0;
+        if(!ai.animation)ai.animation=animatedModels.find(a=>a.model.parent===agent.group);
+        if(ai.phase==='rest'){
+          ai.rest-=dt;if(ai.animation)ai.animation.action.timeScale=kind==='butterfly'?.025:.42;
+          agent.group.rotation.z=Math.sin(elapsed*.8+(agent.phase||0))*.035;
+          if(ai.rest<=0){ai.phase='travel';ai.target=null;}
+          return;
+        }
+        if(!ai.target)ai.target=chooseFlightDestination(agent);
+        if(ai.animation)ai.animation.action.timeScale=1;
+        const delta=ai.target.clone().sub(agent.group.position),distance=delta.length(),speed=kind==='wasp'?7.8:kind==='butterfly'?4.2:6.4;
+        if(distance<.25){agent.group.position.copy(ai.target);ai.phase='rest';ai.rest=kind==='butterfly'?3+wildlifeRandom()*5:ai.destination==='roam'?.25:1.2+wildlifeRandom()*2;return;}
+        const step=Math.min(distance,speed*dt);agent.group.position.addScaledVector(delta.normalize(),step);
+        const angle=Math.atan2(delta.x,delta.z);agent.group.rotation.y+=Math.atan2(Math.sin(angle-agent.group.rotation.y),Math.cos(angle-agent.group.rotation.y))*Math.min(1,dt*5);
+        agent.group.rotation.z=Math.sin(elapsed*2+(agent.phase||0))*(kind==='butterfly'?.12:.045);
+        // A smooth arc clears obstacles while travelling, then settles onto the destination.
+        if(distance>5)agent.group.position.y=Math.max(agent.group.position.y,terrainHeight(agent.group.position.x,agent.group.position.z)+3.5);
+        if(agent.wL){const flap=Math.sin(elapsed*(agent.flapSpeed||12))*.8;agent.wL.rotation.z=flap;agent.wR.rotation.z=-flap;}
+      }
+      const spiderMind={mode:'wander',target:null,timer:0};
+      function moveGroundAnimal(group,target,speed,dt,radius){
+        const delta=target.clone().sub(group.position);delta.y=0;const length=delta.length();if(length<.2)return true;
+        const previous=group.position.clone();group.position.addScaledVector(delta.normalize(),Math.min(length,speed*dt));
+        for(const o of obstacles){const dx=group.position.x-o.x,dz=group.position.z-o.z,d=Math.hypot(dx,dz),r=o.radius+radius;if(d<r&&d>.01){group.position.x=o.x+dx/d*r;group.position.z=o.z+dz/d*r;}}
+        constrainGardenPosition(group.position,previous);group.position.y=terrainHeight(group.position.x,group.position.z);
+        const angle=Math.atan2(delta.x,delta.z);group.rotation.y+=Math.atan2(Math.sin(angle-group.rotation.y),Math.cos(angle-group.rotation.y))*Math.min(1,dt*5);return false;
+      }
+      function updateWanderingSpider(dt,elapsed,difficulty){
+        const distance=spider.position.distanceTo(playerGroup.position),homeSafe=Math.hypot(playerGroup.position.x,playerGroup.position.z-4)<16;
+        if(!currentHive&&!treeClimb&&!hiveClimb&&!homeSafe&&distance<15)spiderMind.mode='chase';
+        if(distance>29||homeSafe||treeClimb||currentHive)spiderMind.mode='wander';
+        spiderMind.timer-=dt;
+        if(spiderMind.mode==='chase'){spiderMind.target=playerGroup.position.clone();spiderMind.timer=2;}
+        else if(!spiderMind.target||spiderMind.timer<=0){for(let i=0;i<30;i++){const x=THREE.MathUtils.clamp(spider.position.x+(wildlifeRandom()-.5)*55,-80,315),z=THREE.MathUtils.clamp(spider.position.z+(wildlifeRandom()-.5)*55,-120,120);if(vegetationSpotClear(x,z,3)){spiderMind.target=new THREE.Vector3(x,0,z);break;}}spiderMind.timer=8+wildlifeRandom()*8;}
+        if(spiderMind.target&&moveGroundAnimal(spider,spiderMind.target,(spiderMind.mode==='chase'?7.2:3.2)*difficulty.enemySpeedMul,dt,2.2))spiderMind.timer=0;
+      }
+      const frogMind={angle:0,target:null,mode:'swim',timer:0};
+      function updateSwimmingFrog(dt,elapsed){
+        if(toadTongueActive>0)return;frogMind.timer-=dt;
+        const player=playerGroup.position,near=player.distanceTo(toadGroup.position)<12&&!currentHive&&!treeClimb;
+        if(near){const a=Math.atan2((player.z-frogPond.z)/frogPond.rz,(player.x-frogPond.x)/frogPond.rx);frogMind.target=new THREE.Vector3(frogPond.x+Math.cos(a)*frogPond.rx*.66,-.28,frogPond.z+Math.sin(a)*frogPond.rz*.66);frogMind.mode='watch';}
+        else if(!frogMind.target||frogMind.timer<=0){frogMind.angle+=1.3+wildlifeRandom()*1.9;frogMind.mode=wildlifeRandom()<.23?'rest':'swim';frogMind.target=frogMind.mode==='rest'?new THREE.Vector3(frogPond.x,.22,frogPond.z):new THREE.Vector3(frogPond.x+Math.cos(frogMind.angle)*frogPond.rx*.62,-.28,frogPond.z+Math.sin(frogMind.angle)*frogPond.rz*.65);frogMind.timer=8+wildlifeRandom()*6;}
+        const delta=frogMind.target.clone().sub(toadGroup.position),distance=delta.length();
+        if(distance>.1){toadGroup.position.addScaledVector(delta.normalize(),Math.min(distance,dt*2.1));const yaw=Math.atan2(delta.x,delta.z);toadGroup.rotation.y+=Math.atan2(Math.sin(yaw-toadGroup.rotation.y),Math.cos(yaw-toadGroup.rotation.y))*Math.min(1,dt*3);}
+        toadGroup.position.y=frogMind.target.y+Math.sin(elapsed*2.2)*.035;
+        const animation=animatedModels.find(a=>a.model.parent===toadGroup);if(animation)animation.action.timeScale=frogMind.mode==='rest'?.5:.85;
+      }
+
+      const trunkRay=new THREE.Raycaster(),trunkRayOrigin=new THREE.Vector3(),trunkRayDirection=new THREE.Vector3(),trunkNormalMatrix=new THREE.Matrix3();
+      function prepareClimbableTree(tree){
+        const trunks=[];tree.versions[1].traverse(o=>{if(o.isMesh&&/trunk|base|stems/i.test(o.name))trunks.push(o);});
+        tree.trunks=trunks;tree.baseY=terrainHeight(tree.x,tree.z);tree.climbProfile=[];
+        if(!trunks.length)return;
+        const points=[],p=new THREE.Vector3();let maxY=tree.baseY,minY=Infinity;
+        trunks.forEach(mesh=>{const at=mesh.geometry.attributes.position;for(let i=0;i<at.count;i++){p.fromBufferAttribute(at,i).applyMatrix4(mesh.matrixWorld);points.push(p.clone());maxY=Math.max(maxY,p.y);minY=Math.min(minY,p.y);}});
+        tree.climbBottom=Math.max(.75,minY-tree.baseY+.12);
+        tree.climbTop=Math.max(tree.climbBottom+1,Math.min(tree.height*.60,maxY-tree.baseY-.8));
+        const bins=24;
+        for(let i=0;i<bins;i++){
+          const y=tree.baseY+tree.climbTop*i/(bins-1),band=tree.climbTop/(bins-1)*1.4,box=new THREE.Box3();
+          points.forEach(p=>{if(Math.abs(p.y-y)<band)box.expandByPoint(p);});
+          tree.climbProfile.push(box.isEmpty()?new THREE.Vector3(tree.x,y,tree.z):box.getCenter(new THREE.Vector3()).setY(y));
+        }
+        const obstacle=obstacles.find(o=>Math.hypot(o.x-tree.x,o.z-tree.z)<.2);
+        if(obstacle){tree.obstacle=obstacle;obstacle.radius*=1.5;tree.groundRadius=obstacle.radius;}else tree.groundRadius=3;
+      }
+      function trunkCenter(tree,height){
+        const t=THREE.MathUtils.clamp(height/tree.climbTop,0,1)*(tree.climbProfile.length-1),i=Math.floor(t);
+        return tree.climbProfile[i].clone().lerp(tree.climbProfile[Math.min(i+1,tree.climbProfile.length-1)],t-i);
+      }
+      function trunkSurface(tree,height,angle){
+        const center=trunkCenter(tree,height),reach=tree.height*.4+20;
+        trunkRayDirection.set(-Math.sin(angle),0,-Math.cos(angle));trunkRayOrigin.copy(center).addScaledVector(trunkRayDirection,-reach);trunkRayOrigin.y=tree.baseY+height;
+        trunkRay.set(trunkRayOrigin,trunkRayDirection);trunkRay.far=reach*2;
+        let hit=trunkRay.intersectObjects(tree.trunks,false)[0];
+        if(!hit){const tangent=new THREE.Vector3(Math.cos(angle),0,-Math.sin(angle)),origin=trunkRayOrigin.clone();for(const offset of [.4,-.4,.9,-.9,1.8,-1.8]){trunkRay.set(origin.clone().addScaledVector(tangent,offset),trunkRayDirection);hit=trunkRay.intersectObjects(tree.trunks,false)[0];if(hit)break;}}
+        if(!hit)return null;
+        const normal=hit.face.normal.clone().applyMatrix3(trunkNormalMatrix.getNormalMatrix(hit.object.matrixWorld)).normalize();
+        if(normal.dot(trunkRayDirection)>0)normal.negate();
+        return {position:hit.point.clone().addScaledVector(normal,.10),normal};
+      }
+      function nearClimbableTree(){
+        if(currentHive||hiveClimb||treeClimbCooldown>0||!pState.onGround)return null;
+        let nearest=null,distance=Infinity;
+        for(const tree of naturalTrees){if(tree.distant||!tree.trunks?.length)continue;const d=Math.hypot(playerGroup.position.x-tree.x,playerGroup.position.z-tree.z)-tree.groundRadius;if(d<3.8&&Math.abs(d)<distance){nearest=tree;distance=Math.abs(d);}}
+        return nearest;
+      }
+      function beginTreeClimb(tree){
+        const angle=Math.atan2(playerGroup.position.x-tree.x,playerGroup.position.z-tree.z),height=Math.max(tree.climbBottom+.1,.85,playerGroup.position.y-tree.baseY+.85),surface=trunkSurface(tree,height,angle);
+        if(!surface)return false;
+        treeClimb={tree,angle,height,surface,heading:0};setClimbingCanopy(tree,false);approachHive=null;approachTime=0;
+        pState.velocityY=pState.knockbackX=pState.knockbackZ=0;pState.onGround=false;antShadow.visible=false;
+        bodyVisual.position.set(0,0,0);bodyVisual.visible=true;camYaw=angle;camPitch=.28;poseTreeClimb();
+        showToast('Sube o baja con el movimiento; rodea el tronco hacia los lados. Saltar para soltarte.');return true;
+      }
+      function poseTreeClimb(){
+        const state=treeClimb;playerGroup.position.copy(state.surface.position);playerGroup.rotation.y=state.angle+Math.PI;
+        const normal=state.surface.normal,up=new THREE.Vector3(0,1,0).addScaledVector(normal,-normal.y).normalize(),right=new THREE.Vector3().crossVectors(normal,up).normalize();
+        const forward=up.clone().multiplyScalar(Math.cos(state.heading)).addScaledVector(right,Math.sin(state.heading));
+        right.crossVectors(normal,forward).normalize();
+        const worldPose=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,normal,forward));
+        bodyVisual.quaternion.copy(playerGroup.quaternion).invert().multiply(worldPose);bodyVisual.position.set(0,0,0);
+      }
+      function setClimbingCanopy(tree,visible){tree.versions.forEach(v=>v.traverse(o=>{if(o.isMesh&&/leaves/i.test(o.name))o.visible=visible;}));}
+      function leaveTreeClimb(jumpOff){
+        const state=treeClimb;if(!state)return;setClimbingCanopy(state.tree,true);treeClimb=null;treeClimbCooldown=.65;
+        const outward=new THREE.Vector3(Math.sin(state.angle),0,Math.cos(state.angle));
+        playerGroup.position.addScaledVector(outward,1.4);bodyVisual.rotation.set(0,0,0);bodyVisual.position.set(0,0,0);
+        const dx=playerGroup.position.x-state.tree.x,dz=playerGroup.position.z-state.tree.z,d=Math.hypot(dx,dz),safe=state.tree.groundRadius+pState.radius+.3;
+        if(d<safe)playerGroup.position.set(state.tree.x+outward.x*safe,playerGroup.position.y,state.tree.z+outward.z*safe);
+        constrainGardenPosition(playerGroup.position,playerGroup.position.clone());
+        pState.onGround=false;pState.velocityY=jumpOff?4:0;pState.invulnTimer=Math.max(pState.invulnTimer,1);antShadow.visible=true;animateAntPack(false);
+        if(jumpOff)SFX.jump();
+      }
+      function updateTreeClimb(dt){
+        const state=treeClimb,forward=Number(input.forward)-Number(input.backward)+touchMove.y,side=Number(input.right)-Number(input.left)+touchMove.x;
+        const length=Math.max(1,Math.hypot(forward,side)),speed=pState.baseSpeed*.68;
+        const height=THREE.MathUtils.clamp(state.height+forward/length*speed*dt,state.tree.climbBottom,state.tree.climbTop);
+        if(height<=state.tree.climbBottom+.01&&forward<0){leaveTreeClimb(false);return;}
+        const center=trunkCenter(state.tree,state.height),radius=Math.max(1.4,Math.hypot(state.surface.position.x-center.x,state.surface.position.z-center.z));
+        const angle=state.angle+side/length*speed*dt/radius;
+        if(Math.abs(forward)+Math.abs(side)>.01){const surface=trunkSurface(state.tree,height,angle);if(surface){state.height=height;state.angle=angle;state.surface=surface;}}
+        if(Math.hypot(forward,side)>.03){const wanted=Math.atan2(side,forward),delta=Math.atan2(Math.sin(wanted-state.heading),Math.cos(wanted-state.heading));state.heading+=delta*Math.min(1,dt*10);}
+        poseTreeClimb();animateAntPack(Math.abs(forward)+Math.abs(side)>.03);
+        if(antModel)antModel.walk.timeScale=1;camYaw+=Math.atan2(Math.sin(state.angle-camYaw),Math.cos(state.angle-camYaw))*Math.min(1,dt*4);
+      }
+
+      const forestFloorDetails=new THREE.Group();forestFloorDetails.name='Hojas, ramitas y piedras cercanas';
+      const forestDetailSectors=[],forestDetailRange={value:26};
+      function createForestFloorDetails(){
+        worldGroup.add(forestFloorDetails);
+        const leafGeo=new THREE.BufferGeometry(),v=[],c=[],idx=[];
+        for(let row=0;row<=5;row++)for(let side=-1;side<=1;side++){
+          const t=row/5,w=Math.sin(t*Math.PI)*.28*(row%2?.86:1),color=new THREE.Color(side===0?0x8b6842:0x695036).convertSRGBToLinear();
+          v.push(side*w,.035+Math.sin(t*Math.PI)*.065+Math.abs(side)*.045,t-.5);c.push(color.r,color.g,color.b);
+          if(row&&side<1){const n=row*3+side+1;idx.push(n-3,n,n-2,n-2,n,n+1);}
+        }
+        leafGeo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));leafGeo.setAttribute('color',new THREE.Float32BufferAttribute(c,3));leafGeo.setIndex(idx);leafGeo.computeVertexNormals();
+        const twigGeo=new THREE.CylinderGeometry(.035,.055,1,5,1);twigGeo.rotateZ(Math.PI/2);twigGeo.translate(0,.055,0);
+        const stoneGeo=new THREE.IcosahedronGeometry(1,0);stoneGeo.scale(.30,.16,.22);stoneGeo.translate(0,.07,0);
+        const materials=[new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide,roughness:1}),new THREE.MeshStandardMaterial({color:0x554333,roughness:1}),new THREE.MeshStandardMaterial({color:0x727267,roughness:1})];
+        for(const material of materials){
+          material.onBeforeCompile=shader=>{
+            shader.uniforms.floorDetailRange=forestDetailRange;
+            shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float floorDetailRange;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 detailOrigin=(modelMatrix*instanceMatrix*vec4(0.0,0.0,0.0,1.0)).xyz;\ntransformed*=1.0-smoothstep(floorDetailRange*.65,floorDetailRange,length(detailOrigin.xz-cameraPosition.xz));');
+          };
+        }
+        let seed=47391;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+        const dummy=new THREE.Object3D(),tint=new THREE.Color();
+        for(let z=-128;z<140;z+=32)for(let x=-88;x<330;x+=32){
+          const data=[[],[],[]],bounds=new THREE.Box3();
+          for(let patch=0;patch<4;patch++){
+            const px=x+rand()*24,pz=z+rand()*24;
+            if(!vegetationSpotClear(px,pz,.7))continue;
+            for(let kind=0;kind<3;kind++)for(let i=0;i<(kind===0?6:2);i++){
+              const xx=px+(rand()-.5)*3,zz=pz+(rand()-.5)*3;if(!vegetationSpotClear(xx,zz,.25))continue;
+              dummy.position.set(xx,terrainHeight(xx,zz)+.015,zz);dummy.rotation.set((rand()-.5)*.12,rand()*Math.PI*2,(rand()-.5)*.12);
+              const scale=.55+rand()*.8;dummy.scale.set(scale,scale,scale*(.7+rand()*.5));dummy.updateMatrix();
+              data[kind].push(dummy.matrix.clone());bounds.expandByPoint(dummy.position);
+            }
+          }
+          if(bounds.isEmpty())continue;
+          const group=new THREE.Group();forestFloorDetails.add(group);
+          data.forEach((matrices,kind)=>{if(!matrices.length)return;const mesh=new THREE.InstancedMesh([leafGeo,twigGeo,stoneGeo][kind],materials[kind],matrices.length);
+            matrices.forEach((m,i)=>{mesh.setMatrixAt(i,m);const shade=.65+rand()*.35;tint.setRGB(shade,shade*(kind===0?.88:1),shade*(kind===0?.72:.9));mesh.setColorAt(i,tint);});
+            mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.userData.fullCount=matrices.length;group.add(mesh);
+          });
+          bounds.expandByScalar(2);forestDetailSectors.push({group,sphere:bounds.getBoundingSphere(new THREE.Sphere()),distance:0});
+        }
+        container.dataset.floorDetails='ready';
+      }
+      function updateForestFloorDetails(){
+        forestFloorDetails.visible=!currentHive&&!treeClimb;if(!forestFloorDetails.visible)return;
+        const range=[26,32,38,42][qualityIndex],limit=[3,4,5,6][qualityIndex];forestDetailRange.value=range;
+        const nearby=[];
+        for(const sector of forestDetailSectors){sector.group.visible=false;sector.distance=Math.hypot(camera.position.x-sector.sphere.center.x,camera.position.z-sector.sphere.center.z);if(sector.distance<range+sector.sphere.radius&&gardenFrustum.intersectsSphere(sector.sphere))nearby.push(sector);}
+        nearby.sort((a,b)=>a.distance-b.distance);
+        for(let i=0;i<Math.min(limit,nearby.length);i++){const sector=nearby[i];sector.group.visible=true;sector.group.children.forEach(m=>m.count=Math.ceil(m.userData.fullCount*[.55,.75,1,1][qualityIndex]));}
       }
 
       createAntHomeEntrance();
       initializeTerrain();
       redistributeExistingVegetation();
       harmonizeWoodlandVegetation();
+      createForestFloorDetails();
       loadRealisticMushrooms();
       loadNaturalTrees();
       loadWoodlandGround();
