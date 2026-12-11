@@ -6110,8 +6110,8 @@ THE SOFTWARE.
         root.traverse((part) => {
           if (!part.isMesh) return;
           if (['ladybug','bee','beetle','dragonfly'].includes(key)) part.material=Array.isArray(part.material)?part.material.map(m=>finishInsectMaterial(key,m)):finishInsectMaterial(key,part.material);
-          if (['frog','ladybug'].includes(key)) part.geometry=smoothAnimalGeometry(part.geometry);
-          if (['frog','ladybug','spider'].includes(key)) part.material=Array.isArray(part.material)?part.material.map(m=>naturalAnimalMaterial(key,m)):naturalAnimalMaterial(key,part.material);
+          if (['frog','ladybug','mantis'].includes(key)) part.geometry=smoothAnimalGeometry(part.geometry);
+          if (['frog','ladybug','spider','mantis'].includes(key)) part.material=Array.isArray(part.material)?part.material.map(m=>naturalAnimalMaterial(key,m)):naturalAnimalMaterial(key,part.material);
           if (/^flower/.test(key)) part.material = Array.isArray(part.material) ? part.material.map(woodlandFlowerMaterial) : woodlandFlowerMaterial(part.material);
           if (key === 'trainer') {
             part.material = part.material.clone();
@@ -6139,6 +6139,10 @@ THE SOFTWARE.
             const animation = { mixer, model, action, walk, radius, moving: false,
               lightweight: !options.hive && (key === 'butterfly' || key === 'bee' || key === 'dragonfly'),
               hive: options.hive ?? null, player: playerModel, celebrant: Boolean(options.celebrant), animationElapsed: 0 };
+            if(['frog','ladybug','mantis'].includes(key)){
+              animation.actions={};for(const clip of asset.animations){const label=clip.name.toLowerCase().split('_').pop();animation.actions[label]=mixer.clipAction(clip);}
+              animation.currentClip=options.clip;
+            }
             animatedModels.push(animation);
             if (walk) antModel = animation;
             mixer.update(0);
@@ -7704,7 +7708,7 @@ THE SOFTWARE.
 
       const pState = {
         velocityY: 0, onGround: true, carrying: null, lives: 3,
-        invulnTimer: 0, treeExitGrace: 0, walkTime: 0, baseSpeed: 15.5, speedBoostTimer: 0,
+        invulnTimer: 0, treeExitGrace: 0, walkTime: 0, baseSpeed: 8.5, speedBoostTimer: 0,
         jumpForce: 12.5, radius: 0.85, knockbackX: 0, knockbackZ: 0
       };
 
@@ -8230,10 +8234,10 @@ THE SOFTWARE.
           enemy.timer += dt;
 
           if (enemy.key === 'plant' && body.userData.jawL) {
-            const jawAngle = enemy.phase === 'warning' ? 0.6 + Math.sin(enemy.timer * 12) * 0.3 :
-                            enemy.phase === 'strike' ? 0.1 : 0.3;
-            body.userData.jawL.rotation.z = jawAngle;
-            body.userData.jawR.rotation.z = -jawAngle;
+            const jawAngle = enemy.phase === 'warning' ? .16 + Math.sin(enemy.timer * 7) * .035 :
+                            enemy.phase === 'strike' ? 1.43 : enemy.phase === 'return' ? THREE.MathUtils.lerp(1.43,.35,Math.min(1,enemy.timer/enemy.recovery)) : .35;
+            body.userData.jawL.rotation.z = -jawAngle;
+            body.userData.jawR.rotation.z = jawAngle;
 
             // Movimiento orgánico de la cabeza
             if (body.userData.headGroup) {
@@ -8250,6 +8254,7 @@ THE SOFTWARE.
             }
           }
 
+          if(enemy.key==='mantis')updateMantis(enemy,dt);
           if (enemy.phase === 'waiting') {
             enemy.wait = Math.max(0, enemy.wait - dt);
             if(enemy.patrol){enemy.flightAgent ||= {group:body,phase:enemy.x*.1,anchor:new THREE.Vector3(enemy.x,enemy.height,enemy.z)};updateAutonomousFlight(enemy.flightAgent,dt,clock.elapsedTime);}
@@ -8284,6 +8289,7 @@ THE SOFTWARE.
             body.rotation.x = Math.sin(progress * Math.PI) * (enemy.patrol ? 0.48 : 0.16);
             if (progress < 1) continue;
 
+            for(const snail of snails)if(snail.group.position.distanceTo(enemy.target)<enemy.radius+1.5)hideSnail(snail,5);
             enemy.phase = 'return';
             enemy.timer = 0;
             enemy.ring.visible = false;
@@ -9192,6 +9198,7 @@ THE SOFTWARE.
         const useTouch = coarsePointer.matches || document.body.classList.contains('touch-controls-enabled');
         if (!currentHive && !hiveClimb && pState.carrying && Math.hypot(playerGroup.position.x-anthillPos.x, playerGroup.position.z-anthillPos.z) <= deliveryRadius + 2.5 && action === 'Soltar') action = 'Entregar';
         const questAction=colonyAction();if(questAction){action=questAction.label;label=questAction.label;}
+        if(!label&&!currentHive&&!pState.carrying&&!getNearestCrumb(3.4)&&nearestSnail()){action='Tocar';label='Caracol · se protege en su concha';}
         const text = label && !useTouch ? 'E · ' + label : label;
         if (hivePrompt.textContent !== text) hivePrompt.textContent = text;
         hivePrompt.hidden = !text;
@@ -9648,6 +9655,7 @@ THE SOFTWARE.
 
       function interactWithCrumb() {
         if (expeditionModal || gameState !== 'PLAYING' || useHiveEntrance() || interactWithBridge()) return;
+        if(!pState.carrying&&!getNearestCrumb(3.4)&&touchNearbySnail())return;
         const distHill = Math.hypot(playerGroup.position.x - anthillPos.x, playerGroup.position.z - anthillPos.z);
         if (pState.carrying && distHill <= deliveryRadius + 2.5) {
           deliverCrumb();
@@ -10044,6 +10052,7 @@ THE SOFTWARE.
         updateFruitGrove();
         updateBoundaryEnvironment();
         animatePackModels(animationDelta, gardenFrustum);
+        poseMantisAfterAnimation();
         expressiveAntBones.forEach((bone,i)=>{
           const rest=bone.userData.antennaRest;
           bone.rotation.z=rest.z+Math.sin(clock.elapsedTime*3+i*2)*.075+(pickupPose>0?.18:0);
@@ -10176,15 +10185,7 @@ THE SOFTWARE.
           }
         });
 
-        // Mariquitas
-        ladybugs.forEach((lb) => {
-          if(!lb.resting)lb.angle += lb.spd * dt;
-          if (lb.cooldown > 0) lb.cooldown -= dt;
-          const nx = lb.cx + Math.cos(lb.angle) * lb.r;
-          const nz = lb.cz + Math.sin(lb.angle) * lb.r;
-          if(!lb.resting)lb.group.rotation.y = Math.atan2(nx - lb.group.position.x, nz - lb.group.position.z);
-          lb.group.position.set(nx, terrainHeight(nx,nz), nz);
-        });
+        updateGroundWildlife(dt,elapsed);
 
         // Mariposas y Abejas
         flyers.forEach(f=>updateAutonomousFlight(f,dt,elapsed));
@@ -10197,7 +10198,7 @@ THE SOFTWARE.
         const bTarget = beetlePts[beetleIdx];
         const bDir = new THREE.Vector3().subVectors(bTarget, beetle.position);bDir.y=0;
         if (bDir.length() < 0.6) beetleIdx = (beetleIdx + 1) % beetlePts.length;
-        else if(!beetle.userData.watching) { bDir.normalize(); beetle.position.addScaledVector(bDir, 6.0 * diffCfg.enemySpeedMul * dt); beetle.rotation.y = Math.atan2(bDir.x, bDir.z); }
+        else if(!beetle.userData.watching) { bDir.normalize(); beetle.position.addScaledVector(bDir, animalPace.beetle * diffCfg.enemySpeedMul * dt); beetle.rotation.y = Math.atan2(bDir.x, bDir.z); }
 
         updateWanderingSpider(dt,elapsed,diffCfg);
         beetle.position.y=terrainHeight(beetle.position.x,beetle.position.z);spider.position.y=terrainHeight(spider.position.x,spider.position.z);
@@ -10362,7 +10363,7 @@ THE SOFTWARE.
           // Mariquitas Bonus
           ladybugs.forEach((lb) => {
             if (lb.cooldown <= 0 && Math.hypot(playerGroup.position.x - lb.group.position.x, playerGroup.position.z - lb.group.position.z) < 2.2) {
-              lb.cooldown = 6;
+              lb.cooldown = 14;
               pState.speedBoostTimer = 5.5;
               SFX.boost();
               spawnFloatingText('⚡ +Velocidad!', playerGroup.position, '#83ff66');
@@ -10382,7 +10383,7 @@ THE SOFTWARE.
 
           // Sapo Gigante en su Charco (saca la lengua periódicamente si estás cerca)
           const dToad = Math.hypot(playerGroup.position.x - toadGroup.position.x, playerGroup.position.z - toadGroup.position.z);
-          if (!freeExplore && dToad < 15) {
+          if (!freeExplore && dToad < 15 && !frogMind.hop) {
             toadGroup.rotation.y = Math.atan2(playerGroup.position.x - toadGroup.position.x, playerGroup.position.z - toadGroup.position.z);
             toadTongueTimer -= dt;
             if (toadTongueTimer <= 0 && toadTongueActive <= 0) {
@@ -11089,13 +11090,7 @@ THE SOFTWARE.
         const beetleDistance=playerGroup.position.distanceTo(beetle.position);
         beetle.userData.watching=beetleDistance>2.6&&beetleDistance<8&&Math.sin(elapsed*1.1)>.5;
         if(beetle.userData.watching)beetle.rotation.y=Math.atan2(playerGroup.position.x-beetle.position.x,playerGroup.position.z-beetle.position.z);
-        // Stop only visual locomotion during a short rest; speed bonuses and enemy collisions stay intact.
-        for(let i=0;i<ladybugs.length;i++){
-          const lb=ladybugs[i],rest=Math.sin(elapsed*.15+i*2)> .93;
-          const anim=animatedModels.find(a=>a.model.parent===lb.group);
-          if(anim)anim.action.timeScale=rest?.08:1;
-          lb.resting=rest;
-        }
+
       }
       function wildlifeFlight(f,elapsed){
         if(!f.group.getObjectByName('Modelo bee'))return false;
@@ -12015,13 +12010,15 @@ THE SOFTWARE.
       function createFallenLogs(){
         if(fallenLogs.length)return;worldGroup.add(fallenLogGroup);
         const bark=new THREE.MeshStandardMaterial({map:woodTex,color:0x64533d,roughness:1}),end=new THREE.MeshStandardMaterial({color:0x987749,roughness:1,side:THREE.DoubleSide});
+        const source=naturalTreeSources.get('european-beech:2');
+        source?.root.traverse(o=>{if(o.isMesh&&/trunk|base|stem/i.test(o.name)&&o.material.map&&!bark.userData.realBark){bark.map=o.material.map;bark.normalMap=o.material.normalMap||null;bark.color.setHex(0xb6aa96);bark.userData.realBark=true;}});
         end.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
           float rings=sin(length(vUv-.5)*145.0+sin(vUv.x*19.0)*.45);diffuseColor.rgb*=.72+.14*rings;`);};
         // A tiny UV texture enables the shared cut-end grain shader on every quality setting.
         const canvas=document.createElement('canvas');canvas.width=canvas.height=2;const paint=canvas.getContext('2d');paint.fillStyle='#ffffff';paint.fillRect(0,0,2,2);end.map=new THREE.CanvasTexture(canvas);
         const dummy=new THREE.Object3D();
         for(let z=-114;z<122&&fallenLogs.length<8;z+=29)for(let x=108;x<320&&fallenLogs.length<8;x+=43){
-          const length=8+fallenLogs.length%3*2,radius=.58+(fallenLogs.length%3)*.13,angle=(x*.07+z*.11)%Math.PI;
+          const length=12+fallenLogs.length%3*3,radius=.86+(fallenLogs.length%3)*.19,angle=(x*.07+z*.11)%Math.PI;
           const dx=Math.sin(angle),dz=Math.cos(angle);
           if(![-.5,0,.5].every(t=>vegetationSpotClear(x+dx*length*t,z+dz*length*t,3)))continue;
           const group=new THREE.Group(),parts=[];group.position.set(x,terrainHeight(x,z),z);group.rotation.y=angle;
@@ -12031,6 +12028,7 @@ THE SOFTWARE.
           const shell=new THREE.Mesh(mergeLogGeometry(parts),bark);shell.receiveShadow=true;group.add(shell);
           const ends=[];for(const sign of [-1,1]){const g=new THREE.CircleGeometry(radius*.81,12);dummy.position.set(0,radius*.72,sign*length*.5);dummy.rotation.set(0,sign<0?Math.PI:0,0);dummy.updateMatrix();ends.push({geometry:g,matrix:dummy.matrix.clone()});}
           const cut=new THREE.Mesh(mergeLogGeometry(ends),end);cut.receiveShadow=true;group.add(cut);fallenLogGroup.add(group);
+          addBracketFungi(group,length,radius);
           fallenLogs.push({group,x,z,length,radius,angle,y:group.position.y});
         }
         container.dataset.fallenLogs=String(fallenLogs.length);
@@ -12061,6 +12059,13 @@ THE SOFTWARE.
             diffuseColor.rgb*=mix(.58,1.0,smoothstep(.12,.3,pores));`);};
         }else if(kind==='frog'&&source.name==='Yellow'){material.color.setHex(0x99956a).convertSRGBToLinear();material.roughness=.76;}
         else if(kind==='frog'&&source.name==='Red')material.color.setHex(0x7e5740).convertSRGBToLinear();
+        if(kind==='mantis'){
+          material.roughness=source.name==='Eye'?.25:.81;
+          if(source.name==='Body'||source.name==='Wing_Leaf')material.color.setHex(0x7c8951);
+          if(source.name==='Leg')material.color.setHex(0x69774a);
+          material.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 mantisPoint;').replace('#include <begin_vertex>','#include <begin_vertex>\nmantisPoint=position;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 mantisPoint;').replace('#include <color_fragment>',`#include <color_fragment>
+            float flecks=sin(mantisPoint.x*130.0+mantisPoint.z*47.0)*sin(mantisPoint.y*97.0);diffuseColor.rgb*=.88+.12*flecks;`);};
+        }
         if(kind==='ladybug'&&/Shell/i.test(source.name)){
           material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
             if(diffuseColor.r>diffuseColor.g*1.3)diffuseColor.rgb*=vec3(.76,.62,.48);`);};
@@ -12098,7 +12103,7 @@ THE SOFTWARE.
         }
         if(!ai.target)ai.target=chooseFlightDestination(agent);
         if(ai.animation)ai.animation.action.timeScale=1;
-        const delta=ai.target.clone().sub(agent.group.position),distance=delta.length(),speed=kind==='wasp'?7.8:kind==='butterfly'?4.2:6.4;
+        const delta=ai.target.clone().sub(agent.group.position),distance=delta.length(),speed=kind==='wasp'?animalPace.wasp:kind==='butterfly'?4.2:kind==='dragonfly'?animalPace.dragonfly:animalPace.bee;
         if(distance<.25){agent.group.position.copy(ai.target);ai.phase='rest';ai.rest=kind==='butterfly'?3+wildlifeRandom()*5:ai.destination==='roam'?.25:1.2+wildlifeRandom()*2;return;}
         const step=Math.min(distance,speed*dt);agent.group.position.addScaledVector(delta.normalize(),step);
         const angle=Math.atan2(delta.x,delta.z);agent.group.rotation.y+=Math.atan2(Math.sin(angle-agent.group.rotation.y),Math.cos(angle-agent.group.rotation.y))*Math.min(1,dt*5);
@@ -12122,18 +12127,42 @@ THE SOFTWARE.
         spiderMind.timer-=dt;
         if(spiderMind.mode==='chase'){spiderMind.target=playerGroup.position.clone();spiderMind.timer=2;}
         else if(!spiderMind.target||spiderMind.timer<=0){for(let i=0;i<30;i++){const x=THREE.MathUtils.clamp(spider.position.x+(wildlifeRandom()-.5)*55,-80,315),z=THREE.MathUtils.clamp(spider.position.z+(wildlifeRandom()-.5)*55,-120,120);if(vegetationSpotClear(x,z,3)){spiderMind.target=new THREE.Vector3(x,0,z);break;}}spiderMind.timer=8+wildlifeRandom()*8;}
-        if(spiderMind.target&&moveGroundAnimal(spider,spiderMind.target,(spiderMind.mode==='chase'?7.2:3.2)*difficulty.enemySpeedMul,dt,2.2))spiderMind.timer=0;
+        if(spiderMind.target&&moveGroundAnimal(spider,spiderMind.target,(spiderMind.mode==='chase'?animalPace.spiderChase:animalPace.spider)*difficulty.enemySpeedMul,dt,2.2))spiderMind.timer=0;
       }
-      const frogMind={angle:0,target:null,mode:'swim',timer:0};
+      const frogMind={angle:0,target:null,mode:'swim',timer:0,hop:null,shore:false};
+      function beginFrogHop(target){
+        if(frogMind.hop)return;
+        const start=toadGroup.position.clone(),distance=start.distanceTo(target);
+        frogMind.hop={start,target:target.clone(),time:0,duration:Math.max(.85,Math.min(1.45,distance/animalPace.frogHop)),height:Math.min(3.2,.8+distance*.25)};
+        frogMind.mode='jump';toadGroup.rotation.y=Math.atan2(target.x-start.x,target.z-start.z);setAnimalClip(toadGroup,'jump',true,frogMind.hop.duration);
+      }
       function updateSwimmingFrog(dt,elapsed){
+        if(frogMind.hop){
+          const h=frogMind.hop;h.time+=dt;const t=Math.min(1,h.time/h.duration),arc=Math.sin(t*Math.PI);
+          toadGroup.position.lerpVectors(h.start,h.target,t);toadGroup.position.y+=arc*h.height;
+          toadGroup.rotation.x=-Math.sin(t*Math.PI*2)*.12;
+          if(t===1){frogMind.hop=null;frogMind.timer=2.5+faunaRandom()*3;frogMind.mode='rest';toadGroup.rotation.x=0;setAnimalClip(toadGroup,'idle');}
+          return;
+        }
         if(toadTongueActive>0)return;frogMind.timer-=dt;
-        const player=playerGroup.position,near=player.distanceTo(toadGroup.position)<12&&!currentHive&&!treeClimb;
-        if(near){const a=Math.atan2((player.z-frogPond.z)/frogPond.rz,(player.x-frogPond.x)/frogPond.rx);frogMind.target=new THREE.Vector3(frogPond.x+Math.cos(a)*frogPond.rx*.66,-.28,frogPond.z+Math.sin(a)*frogPond.rz*.66);frogMind.mode='watch';}
-        else if(!frogMind.target||frogMind.timer<=0){frogMind.angle+=1.3+wildlifeRandom()*1.9;frogMind.mode=wildlifeRandom()<.23?'rest':'swim';frogMind.target=frogMind.mode==='rest'?new THREE.Vector3(frogPond.x,.22,frogPond.z):new THREE.Vector3(frogPond.x+Math.cos(frogMind.angle)*frogPond.rx*.62,-.28,frogPond.z+Math.sin(frogMind.angle)*frogPond.rz*.65);frogMind.timer=8+wildlifeRandom()*6;}
-        const delta=frogMind.target.clone().sub(toadGroup.position),distance=delta.length();
-        if(distance>.1){toadGroup.position.addScaledVector(delta.normalize(),Math.min(distance,dt*2.1));const yaw=Math.atan2(delta.x,delta.z);toadGroup.rotation.y+=Math.atan2(Math.sin(yaw-toadGroup.rotation.y),Math.cos(yaw-toadGroup.rotation.y))*Math.min(1,dt*3);}
-        toadGroup.position.y=frogMind.target.y+Math.sin(elapsed*2.2)*.035;
-        const animation=animatedModels.find(a=>a.model.parent===toadGroup);if(animation)animation.action.timeScale=frogMind.mode==='rest'?.5:.85;
+        if(frogMind.timer<=0){
+          frogMind.angle+=.7+faunaRandom()*.8;
+          if(frogMind.shore){
+            const a=frogMind.angle;frogMind.shore=false;beginFrogHop(new THREE.Vector3(frogPond.x+Math.cos(a)*frogPond.rx*.65,-.28,frogPond.z+Math.sin(a)*frogPond.rz*.65));return;
+          }
+          // Alternate swimming with real takeoff, airborne and landing phases at a clear bank.
+          const a=frogMind.angle,x=frogPond.x+Math.cos(a)*frogPond.rx*1.26,z=frogPond.z+Math.sin(a)*frogPond.rz*1.2;
+          if(faunaRandom()<.55&&dryGardenPosition(x,z)&&obstacles.every(o=>Math.hypot(x-o.x,z-o.z)>o.radius+2)){
+            const edge=new THREE.Vector3(frogPond.x+Math.cos(a)*frogPond.rx*.75,-.28,frogPond.z+Math.sin(a)*frogPond.rz*.75);
+            frogMind.target=edge;frogMind.bank=new THREE.Vector3(x,terrainHeight(x,z),z);frogMind.mode='bank';frogMind.timer=12;
+          }else{frogMind.mode='swim';frogMind.bank=null;frogMind.target=new THREE.Vector3(frogPond.x+Math.cos(a)*frogPond.rx*.6,-.28,frogPond.z+Math.sin(a)*frogPond.rz*.6);frogMind.timer=6;}
+        }
+        if(frogMind.mode==='rest')return;
+        const target=frogMind.target;if(!target)return;
+        const delta=target.clone().sub(toadGroup.position),distance=delta.length();
+        if(distance<.2&&frogMind.bank){frogMind.shore=true;const bank=frogMind.bank;frogMind.bank=null;beginFrogHop(bank);return;}
+        if(distance>.1){toadGroup.position.addScaledVector(delta.normalize(),Math.min(distance,dt*animalPace.frogSwim));const yaw=Math.atan2(delta.x,delta.z);toadGroup.rotation.y+=Math.atan2(Math.sin(yaw-toadGroup.rotation.y),Math.cos(yaw-toadGroup.rotation.y))*Math.min(1,dt*3);}
+        toadGroup.position.y=target.y+Math.sin(elapsed*2.2)*.035;
       }
 
       const trunkRay=new THREE.Raycaster(),trunkRayOrigin=new THREE.Vector3(),trunkRayDirection=new THREE.Vector3(),trunkNormalMatrix=new THREE.Matrix3();
@@ -12353,12 +12382,204 @@ THE SOFTWARE.
         nearby.sort((a,b)=>a.distance-b.distance);for(let i=0;i<Math.min(limit,nearby.length);i++)nearby[i].mesh.visible=true;
       }
 
+      // Speeds are proportional to this miniature world; butterflies keep their existing settings.
+      const animalPace={snail:.32,ladybug:1.15,ladybugFlight:4.8,beetle:3.4,spider:2.7,spiderChase:7.4,mantis:.8,bee:6.4,wasp:7.8,dragonfly:9,frogSwim:1.65,frogHop:7};
+      let faunaSeed=73119;
+      const faunaRandom=()=>{faunaSeed=(Math.imul(faunaSeed,1664525)+1013904223)>>>0;return faunaSeed/4294967296;};
+      const snails=[],snailTrails=[];let trailMesh=null,trailCursor=0;
+      function setAnimalClip(group,name,once=false,duration=1){
+        const animation=animatedModels.find(a=>a.model.parent===group),next=animation?.actions?.[name];
+        if(!next||animation.currentClip===name&&!once)return;
+        const previous=animation.activeAction||animation.action;
+        next.reset().setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);next.clampWhenFinished=once;
+        next.timeScale=once?next.getClip().duration/duration:1;next.enabled=true;next.setEffectiveWeight(1).play();
+        if(previous!==next)previous.crossFadeTo(next,.16,false);
+        animation.activeAction=next;animation.currentClip=name;
+      }
+      function safeFaunaTarget(origin,radius){
+        for(let i=0;i<24;i++){
+          const a=faunaRandom()*6.283,r=3+faunaRandom()*radius,x=origin.x+Math.cos(a)*r,z=origin.z+Math.sin(a)*r;
+          if(vegetationSpotClear(x,z,.8))return new THREE.Vector3(x,terrainHeight(x,z),z);
+        }return origin.clone();
+      }
+      function createTerrestrialWildlife(){
+        const skin=new THREE.MeshStandardMaterial({color:0x8e8165,roughness:.48,metalness:0});
+        skin.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 snailSkin;').replace('#include <begin_vertex>','#include <begin_vertex>\nsnailSkin=position;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 snailSkin;').replace('#include <color_fragment>',`#include <color_fragment>
+          float pores=fract(sin(dot(floor(snailSkin.xy*55.0+snailSkin.z*13.0),vec2(127.1,311.7)))*43758.5453);diffuseColor.rgb*=.65+.35*smoothstep(.1,.45,pores);`);};
+        const shell=new THREE.MeshStandardMaterial({color:0xab8052,roughness:.48,metalness:0});
+        shell.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 shellPoint;').replace('#include <begin_vertex>','#include <begin_vertex>\nshellPoint=position;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 shellPoint;').replace('#include <color_fragment>',`#include <color_fragment>
+          float grain=sin(shellPoint.y*75.0+shellPoint.z*32.0)*.055;
+          float band=sin(atan(shellPoint.y,shellPoint.z)*3.0+length(shellPoint.yz)*24.0);
+          diffuseColor.rgb*=.67+.24*smoothstep(-.25,.3,band)+grain;`);};
+        const ridgeMat=new THREE.MeshStandardMaterial({color:0x735238,roughness:.64}),eyeMat=new THREE.MeshStandardMaterial({color:0x211c13,roughness:.22});
+        const sphere=new THREE.SphereGeometry(1,16,12),bodyGeo=new THREE.SphereGeometry(1,12,8);
+        for(let i=0;i<8;i++){
+          const group=new THREE.Group();group.name='Caracol del bosque';
+          const foot=new THREE.Mesh(bodyGeo,skin);foot.scale.set(.5,.2,1.12);foot.position.set(0,.19,.22);group.add(foot);
+          const retract=new THREE.Group();group.add(retract);
+          const head=new THREE.Mesh(bodyGeo,skin);head.scale.set(.32,.3,.55);head.position.set(0,.33,.97);retract.add(head);
+          const shellMesh=new THREE.Mesh(sphere,shell);shellMesh.scale.set(.57,.83,.83);shellMesh.position.set(0,.96,-.2);shellMesh.rotation.x=.2;group.add(shellMesh);
+          const spiralParts=[],dummy=new THREE.Object3D();
+          for(const side of [-1,1]){
+            const points=[];for(let j=0;j<90;j++){const t=j/89,a=t*Math.PI*5.3,r=.06+.68*t;points.push(new THREE.Vector3(side*(.58*Math.sqrt(1-r*r)+.015),.96+Math.sin(a)*r,-.2+Math.cos(a)*r));}
+            spiralParts.push({geometry:new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),88,.024,4,false),matrix:new THREE.Matrix4()});
+          }
+          group.add(new THREE.Mesh(mergeLogGeometry(spiralParts),ridgeMat));
+          const feelers=new THREE.Group();retract.add(feelers);
+          for(const side of [-1,1])for(let row=0;row<2;row++){
+            const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.16,.42,1.08),new THREE.Vector3(side*(row?.3:.24),row?.57:.75,1.3),new THREE.Vector3(side*(row?.37:.28),row?.55:1,1.43)]);
+            const stalk=new THREE.Mesh(new THREE.TubeGeometry(curve,5,row?.023:.035,4,false),skin);feelers.add(stalk);
+            if(!row){const eye=new THREE.Mesh(bodyGeo,eyeMat);eye.scale.setScalar(.055);eye.position.copy(curve.getPoint(1));feelers.add(eye);}
+          }
+          const origin=new THREE.Vector3(i<3?23+i*8:124+(i-3)*35,0,i<3?18+i*6:30+(i%3)*24),position=safeFaunaTarget(origin,12);
+          group.position.copy(position);group.rotation.y=faunaRandom()*6.28;ecoGroup.add(group);
+          snails.push({group,foot,retract,feelers,phase:'crawl',hidden:0,retreat:0,target:null,timer:0,trailAt:group.position.clone(),pending:0});
+        }
+        const geometry=new THREE.PlaneGeometry(.48,1),ages=new Float32Array(192);geometry.rotateX(-Math.PI/2);
+        geometry.setAttribute('trailAlpha',new THREE.InstancedBufferAttribute(ages,1));
+        const material=new THREE.MeshStandardMaterial({color:0xbac3ab,roughness:.12,metalness:.05,transparent:true,opacity:.26,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+        material.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float trailAlpha;varying float vTrailAlpha;').replace('#include <begin_vertex>','#include <begin_vertex>\nvTrailAlpha=trailAlpha;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTrailAlpha;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=vTrailAlpha;');};
+        trailMesh=new THREE.InstancedMesh(geometry,material,192);trailMesh.frustumCulled=false;trailMesh.renderOrder=1;scene.add(trailMesh);
+        const dummy=new THREE.Object3D();dummy.scale.setScalar(0);dummy.updateMatrix();for(let i=0;i<192;i++){trailMesh.setMatrixAt(i,dummy.matrix);snailTrails.push({life:0,position:new THREE.Vector3()});}
+      }
+      function nearestSnail(){if(currentHive||treeClimb||hiveClimb)return null;return snails.find(s=>s.group.position.distanceTo(playerGroup.position)<3.1)||null;}
+      function hideSnail(snail,seconds=4){snail.hidden=Math.max(snail.hidden,seconds);snail.phase='hide';}
+      function touchNearbySnail(){const snail=nearestSnail();if(!snail)return false;hideSnail(snail);showToast('El caracol se refugia en su concha. Dale un momento para salir.');return true;}
+      function leaveSnailTrail(snail){
+        const start=snail.trailAt,end=snail.group.position,distance=start.distanceTo(end);if(distance<.24)return;
+        if(distance>2){start.copy(end);return;}
+        const dummy=new THREE.Object3D(),slot=trailCursor++%snailTrails.length,position=start.clone().lerp(end,.5);
+        position.y=terrainHeight(position.x,position.z)+.025;dummy.position.copy(position);dummy.rotation.y=Math.atan2(end.x-start.x,end.z-start.z);dummy.scale.set(1,1,distance+.08);dummy.updateMatrix();trailMesh.setMatrixAt(slot,dummy.matrix);trailMesh.instanceMatrix.needsUpdate=true;
+        snailTrails[slot].life=26;snailTrails[slot].position.copy(position);start.copy(end);
+      }
+      function updateGroundWildlife(dt,elapsed){
+        if(currentHive)return;
+        for(const snail of snails){
+          const near=snail.group.position.distanceToSquared(playerGroup.position)<60*60;snail.group.visible=near;snail.pending+=dt;if(!near&&snail.pending<.5)continue;
+          const step=Math.min(.5,snail.pending);snail.pending=0;
+          const attacked=spider.position.distanceTo(snail.group.position)<5||beetle.position.distanceTo(snail.group.position)<3||enemies.some(e=>e.phase==='strike'&&e.body.position.distanceTo(snail.group.position)<3);
+          if(attacked)hideSnail(snail,3.5);
+          snail.hidden=Math.max(0,snail.hidden-step);snail.retreat=THREE.MathUtils.lerp(snail.retreat,snail.hidden>0?1:0,1-Math.exp(-step*(snail.hidden>0?13:2)));
+          snail.retract.scale.setScalar(1-snail.retreat*.92);snail.retract.position.z=-snail.retreat*.22;snail.foot.scale.z=1.12-snail.retreat*.67;
+          snail.feelers.rotation.z=Math.sin(elapsed*1.3)*.045*(1-snail.retreat);
+          if(snail.hidden>0||snail.retreat>.1){snail.phase=snail.hidden>0?'hide':'emerge';continue;}
+          snail.phase='crawl';snail.timer-=step;
+          if(!snail.target||snail.timer<=0){snail.target=safeFaunaTarget(snail.group.position,9);snail.timer=24;}
+          if(moveGroundAnimal(snail.group,snail.target,animalPace.snail,step,.6))snail.timer=0;
+          if(near)leaveSnailTrail(snail);else snail.trailAt.copy(snail.group.position);
+        }
+        if(trailMesh){const alpha=trailMesh.geometry.attributes.trailAlpha;for(let i=0;i<snailTrails.length;i++){const trail=snailTrails[i];trail.life=Math.max(0,trail.life-dt);alpha.setX(i,trail.position.distanceToSquared(camera.position)<35*35?Math.min(1,trail.life/8):0);}alpha.needsUpdate=true;trailMesh.visible=!currentHive;}
+        for(const lb of ladybugs){
+          lb.cooldown=Math.max(0,lb.cooldown-dt);lb.mind||={phase:'walk',timer:0,target:null};const ai=lb.mind;ai.timer-=dt;
+          const threat=spider.position.distanceTo(lb.group.position)<9||beetle.position.distanceTo(lb.group.position)<5;
+          if(threat&&ai.phase!=='fly'){ai.phase='fly';ai.timer=4;ai.target=safeFaunaTarget(lb.group.position,16);ai.target.y+=4;setAnimalClip(lb.group,'fly');}
+          if(ai.phase==='fly'){
+            const delta=ai.target.clone().sub(lb.group.position),distance=delta.length();if(distance>.1){lb.group.position.addScaledVector(delta.normalize(),Math.min(distance,animalPace.ladybugFlight*dt));lb.group.rotation.y=Math.atan2(delta.x,delta.z);}
+            if(ai.timer<=0){ai.phase='land';ai.target.y=terrainHeight(ai.target.x,ai.target.z);}continue;
+          }
+          if(ai.phase==='land'){lb.group.position.y=Math.max(ai.target.y,lb.group.position.y-dt*2);if(lb.group.position.y<=ai.target.y+.01){ai.phase='rest';ai.timer=2;setAnimalClip(lb.group,'idle');}continue;}
+          if(ai.phase==='rest'||ai.phase==='feed'){if(ai.timer>0)continue;ai.phase='walk';ai.target=null;}
+          if(!ai.target||ai.timer<=0){
+            const plants=worldGroup.children.filter(p=>p.userData.woodlandPlant&&p.position.distanceToSquared(lb.group.position)<28*28);
+            ai.plant=plants.length?plants[Math.floor(faunaRandom()*plants.length)]:null;ai.target=ai.plant?ai.plant.position.clone():safeFaunaTarget(lb.group.position,14);ai.timer=18;setAnimalClip(lb.group,'walk');
+          }
+          if(moveGroundAnimal(lb.group,ai.target,animalPace.ladybug,dt,.7)){ai.phase=ai.plant?'feed':'rest';ai.timer=3+faunaRandom()*4;setAnimalClip(lb.group,'idle');}
+        }
+      }
+      function updateMantis(enemy,dt){
+        const model=enemy.body.getObjectByName('Modelo mantis');if(!model)return;
+        if(enemy.phase==='waiting'){
+          enemy.stalkTimer=(enemy.stalkTimer||0)-dt;
+          if(enemy.stalkTimer<=0){
+            enemy.stalkTarget=enemy.home.clone();
+            for(let i=0;i<16;i++){const a=faunaRandom()*6.283,r=1.2+faunaRandom()*3,x=enemy.home.x+Math.cos(a)*r,z=enemy.home.z+Math.sin(a)*r;if(dryGardenPosition(x,z)&&obstacles.every(o=>Math.hypot(x-o.x,z-o.z)>o.radius+.9)){enemy.stalkTarget.set(x,terrainHeight(x,z),z);break;}}
+            enemy.stalkTimer=7+faunaRandom()*6;
+          }
+          let walking=Boolean(enemy.stalkTimer>4&&enemy.stalkTarget);
+          if(walking&&moveGroundAnimal(enemy.body,enemy.stalkTarget,animalPace.mantis,dt,.8))walking=false;
+          setAnimalClip(enemy.body,walking?'walk':'idle');
+        }else setAnimalClip(enemy.body,'idle');
+      }
+      function poseMantisAfterAnimation(){
+        if(currentHive)return;
+        for(const enemy of enemies.filter(e=>e.key==='mantis')){
+          const model=enemy.body.getObjectByName('Modelo mantis');if(!model?.visible)continue;
+          const head=model.getObjectByName('Head');if(head){head.userData.restYaw??=head.rotation.y;const d=playerGroup.position.clone().sub(enemy.body.position),yaw=Math.atan2(d.x,d.z)-enemy.body.rotation.y;head.rotation.y=head.userData.restYaw+THREE.MathUtils.clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw)),-.65,.65)*.6;}
+          for(const name of ['Leg_1_La','Leg_1_Ra']){const arm=model.getObjectByName(name);if(arm&&enemy.phase==='warning')arm.rotation.x+=Math.sin(Math.min(1,enemy.timer/enemy.warning)*Math.PI)*.35;}
+        }
+      }
+      function replaceDandelions(){
+        const lines=[],colors=[],center=new THREE.Vector3(0,2.3,0);
+        const addLine=(a,b,color)=>{lines.push(...a.toArray(),...b.toArray());colors.push(...color,...color);};
+        // Each seed is a fine radial stalk with its own open parachute, rather than a solid ball.
+        for(let i=0;i<96;i++){
+          const y=1-2*(i+.5)/96,r=Math.sqrt(1-y*y),a=i*2.399,dir=new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r),end=center.clone().addScaledVector(dir,.47);
+          addLine(center.clone().addScaledVector(dir,.07),end,[.52,.48,.37]);
+          const side=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(.01,1,.02)).normalize(),up=new THREE.Vector3().crossVectors(dir,side).normalize();
+          for(let j=0;j<7;j++){const b=j*6.283/7,tip=end.clone().addScaledVector(side,Math.cos(b)*.075).addScaledVector(up,Math.sin(b)*.075).addScaledVector(dir,.025);addLine(end,tip,[.9,.88,.77]);}
+        }
+        const seedGeo=new THREE.BufferGeometry();seedGeo.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));seedGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+        const seedMat=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.82});
+        const stemGeo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(),new THREE.Vector3(.06,.9,0),new THREE.Vector3(-.03,1.7,.02),center]),10,.022,5,false);
+        const stemMat=new THREE.MeshStandardMaterial({color:0x768353,roughness:.9});
+        const pos=[],col=[],idx=[];
+        for(let leaf=0;leaf<6;leaf++){const a=leaf*2.399,base=pos.length/3;for(let j=0;j<=12;j++){const t=j/12,w=Math.sin(t*Math.PI)*.15*(j%2?.46:1);for(const side of [-1,1]){pos.push(Math.cos(a)*t*.85-Math.sin(a)*w*side,.025+Math.sin(t*Math.PI)*.11,Math.sin(a)*t*.85+Math.cos(a)*w*side);col.push(.12+t*.04,.19+t*.03,.055);}if(j){const b=base+(j-1)*2;idx.push(b,b+1,b+2,b+1,b+3,b+2);}}}
+        const leafGeo=new THREE.BufferGeometry();leafGeo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));leafGeo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));leafGeo.setIndex(idx);leafGeo.computeVertexNormals();
+        for(const plant of worldGroup.children.filter(o=>o.userData.plantKind==='dandy')){
+          plant.clear();plant.add(new THREE.Mesh(stemGeo,stemMat),new THREE.LineSegments(seedGeo,seedMat),new THREE.Mesh(leafGeo,woodlandLeafMaterial));plant.userData.realSeedHead=true;
+        }
+        closeViewBounds=new WeakMap();
+      }
+      function addBracketFungi(group,length,radius){
+        const p=[],c=[],idx=[];
+        for(let shelf=0;shelf<7;shelf++){
+          const side=shelf%2?1:-1,z=(shelf/6-.5)*length*.77,y=radius*.66+(shelf%3)*.16,base=p.length/3,size=.45+(shelf%3)*.18;
+          for(let ring=0;ring<=6;ring++)for(let segment=0;segment<=18;segment++){
+            const r=ring/6,a=-Math.PI/2+segment/18*Math.PI,edge=1+Math.sin(a*11+shelf)*.035;
+            p.push(side*(radius*.78+Math.cos(a)*r*size*edge),y+.14*(1-r*r),z+Math.sin(a)*r*size);
+            const color=new THREE.Color([0x78573c,0x9b784e,0x514535,0xb5a080,0x6a5440,0xb8ab87,0xd1c8a3][ring]).convertSRGBToLinear();c.push(color.r,color.g,color.b);
+            if(ring&&segment){const b=base+(ring-1)*19+segment-1;idx.push(b,b+19,b+1,b+1,b+19,b+20);}
+          }
+        }
+        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(idx);g.computeVertexNormals();
+        const m=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide,roughness:.94});const mesh=new THREE.Mesh(g,m);mesh.name='Hongos de repisa en la corteza';mesh.receiveShadow=true;group.add(mesh);group.userData.bracketFungi=7;
+      }
+      function remodelCarnivorousPlants(){
+        const greens=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide,roughness:.88});
+        function lobe(){
+          const p=[],c=[],uv=[],idx=[];
+          for(let r=0;r<=8;r++)for(let i=0;i<=20;i++){
+            const t=r/8,a=-Math.PI/2+i*Math.PI/20,x=Math.cos(a)*t*1.08,z=Math.sin(a)*t*.9,y=.16*Math.sin(t*Math.PI*.85);
+            p.push(x,y,z);uv.push(t,i/20);const color=new THREE.Color(t>.86?0x839654:t>.72?0x748243:0x914e43).convertSRGBToLinear();color.multiplyScalar(.84+.16*Math.cos(a*10+t*14));c.push(color.r,color.g,color.b);
+            if(r&&i){const n=(r-1)*21+i-1;idx.push(n,n+1,n+21,n+1,n+22,n+21);}
+          }
+          const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
+        }
+        const blade=lobe(),rimMat=new THREE.MeshStandardMaterial({color:0xa7ae70,roughness:.9}),rimParts=[],dummy=new THREE.Object3D();
+        for(let i=0;i<17;i++){const a=-1.5+i*3/16,curve=new THREE.CatmullRomCurve3([new THREE.Vector3(Math.cos(a)*1.05,.07,Math.sin(a)*.9),new THREE.Vector3(Math.cos(a)*1.16,.23,Math.sin(a)*.98),new THREE.Vector3(Math.cos(a)*1.18,.38,Math.sin(a))]);rimParts.push({geometry:new THREE.TubeGeometry(curve,4,.014,3,false),matrix:new THREE.Matrix4()});}
+        const rim=mergeLogGeometry(rimParts);
+        for(const enemy of enemies.filter(e=>e.key==='plant')){
+          const body=enemy.body;body.clear();const base=new THREE.Group();body.add(base);
+          for(let i=0;i<7;i++){const leaf=new THREE.Mesh(woodlandPlantShape('clover'),woodlandLeafMaterial);leaf.scale.set(3.1,1.8,1.7);leaf.rotation.y=i*2.399;leaf.position.set(Math.cos(i*2.399)*.65,.05,Math.sin(i*2.399)*.65);base.add(leaf);}
+          const stalk=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(),new THREE.Vector3(.14,.7,-.08),new THREE.Vector3(0,1.55,0)]),9,.065,6,false),rimMat);body.add(stalk);
+          const head=new THREE.Group();head.position.y=1.55;body.add(head);
+          const jaws=[];for(const side of [-1,1]){const jaw=new THREE.Group(),face=new THREE.Mesh(blade,greens),cilia=new THREE.Mesh(rim,rimMat);face.scale.x=side;cilia.scale.x=side;jaw.add(face,cilia);head.add(jaw);jaws.push(jaw);}
+          body.userData.jawL=jaws[0];body.userData.jawR=jaws[1];body.userData.headGroup=head;body.userData.naturalTrap=true;
+          // Two younger traps complete the low rosette with folded leaves.
+          for(let i=0;i<2;i++){const bud=new THREE.Group();bud.position.set(i?1:-1,.28,.75);bud.scale.setScalar(.34);bud.rotation.z=i?.35:-.35;for(const side of [-1,1]){const face=new THREE.Mesh(blade,greens);face.scale.x=side;face.rotation.z=side*.9;bud.add(face);}body.add(bud);}
+        }
+        closeViewBounds=new WeakMap();
+      }
+
       createAntHomeEntrance();
       initializeTerrain();
       redistributeExistingVegetation();
       harmonizeWoodlandVegetation();
       createForestFloorDetails();
       createShortLawn();
+      createTerrestrialWildlife();
+      replaceDandelions();
+      remodelCarnivorousPlants();
       loadRealisticMushrooms();
       loadNaturalTrees();
       loadWoodlandGround();

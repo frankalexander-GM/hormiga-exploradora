@@ -55,3 +55,11 @@ La comida del mapa son mangos caídos bajo un arbusto en el bosque oriental, lej
 Las montañas del bosque alcanzan cerca de 18 unidades de altura, conservando despejados los caminos y las entradas. El césped corto y las plantas próximas se doblan al paso de la hormiga y recuperan su posición. En calidad baja, el césped añade como máximo dos dibujos por fotograma y no usa una simulación individual por hoja.
 
 La escalada incorpora una transición al agarrarse y al soltarse. El cuerpo mira hacia el movimiento al rodear el tronco; al invertir la dirección, primero gira. La protección al bajar ya no provoca parpadeo.
+
+## Fauna terrestre y plantas
+
+Ocho caracoles pasean lentamente y dejan rastros húmedos que desaparecen en unos 26 segundos. Se refugian ante los depredadores y los ataques cercanos. Sin comida en las patas, usa E o «Tocar» junto a uno para ver cómo se recoge; vuelve a salir después de unos segundos. Los rastros usan un conjunto fijo de 192 segmentos reutilizados.
+
+Las mariquitas caminan, se detienen en plantas y escapan volando ante la araña o el escarabajo; conservan su bonificación de velocidad. La rana alterna el nado con saltos animados hasta la orilla y de regreso al agua. La mantis acecha lentamente, mira hacia la hormiga y conserva el aviso previo a su ataque. La velocidad de cada especie se ajusta al tamaño del mundo; la hormiga pasa a 8,5 unidades por segundo. Las mariposas conservan su vuelo, sus descansos y su velocidad.
+
+Los dientes de león tienen semillas radiales finas y hojas dentadas. Los troncos caídos son más largos y gruesos, con siete hongos laterales por tronco. Las plantas carnívoras incorporan lóbulos con nervaduras, bordes verdes, cilios y trampas jóvenes; las dos hojas se cierran al atacar.
