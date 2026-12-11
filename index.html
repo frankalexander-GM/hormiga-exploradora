@@ -12195,7 +12195,7 @@ THE SOFTWARE.
           tree.climbProfile.push(box.isEmpty()?new THREE.Vector3(tree.x,y,tree.z):box.getCenter(new THREE.Vector3()).setY(y));
         }
         const obstacle=obstacles.find(o=>Math.hypot(o.x-tree.x,o.z-tree.z)<.2);
-        if(obstacle){tree.obstacle=obstacle;obstacle.radius*=1.5;tree.groundRadius=obstacle.radius;}else tree.groundRadius=3;
+        if(obstacle){tree.obstacle=obstacle;obstacle.radius*=1.15;tree.groundRadius=obstacle.radius;}else tree.groundRadius=3;
       }
       function trunkCenter(tree,height){
         const t=THREE.MathUtils.clamp(height/tree.climbTop,0,1)*(tree.climbProfile.length-1),i=Math.floor(t);
