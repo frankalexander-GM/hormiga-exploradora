@@ -10346,16 +10346,33 @@ THE SOFTWARE.
             } else { wasInAir = true; }
           } else playerGroup.position.y = floor;
 
-          for (const obs of obstacles) {
-            const dx = playerGroup.position.x - obs.x;
-            const dz = playerGroup.position.z - obs.z;
-            const d = Math.hypot(dx, dz);
-            const minD = obs.radius + pState.radius;
-            if (d < minD && d > 0.001) {
-              playerGroup.position.x += (dx / d) * (minD - d);
-              playerGroup.position.z += (dz / d) * (minD - d);
+          let px = playerGroup.position.x, pz = playerGroup.position.z;
+          for (let pass = 0; pass < 3; pass++) {
+            let anyHit = false;
+            for (const obs of obstacles) {
+              const dx = px - obs.x;
+              const dz = pz - obs.z;
+              const d = Math.hypot(dx, dz);
+              const minD = obs.radius + pState.radius;
+              if (d < minD) {
+                anyHit = true;
+                if (d > 0.001) {
+                  const nx = dx / d, nz = dz / d;
+                  px = obs.x + nx * minD;
+                  pz = obs.z + nz * minD;
+                  const intoDot = mx * nx + mz * nz;
+                  if (intoDot < 0) { px -= nx * intoDot * curSpeed * dt; pz -= nz * intoDot * curSpeed * dt; }
+                } else {
+                  const mLen = Math.hypot(mx, mz);
+                  if (mLen > 0.001) { px = obs.x - (mx / mLen) * minD; pz = obs.z - (mz / mLen) * minD; }
+                  else { px = obs.x + minD; }
+                }
+              }
             }
+            if (!anyHit) break;
           }
+          playerGroup.position.x = px;
+          playerGroup.position.z = pz;
           constrainGardenPosition(playerGroup.position,gardenStepStart);
           if(pState.onGround)playerGroup.position.y=gardenFloor(playerGroup.position);
           alignAntToTerrain(dt);
@@ -10708,10 +10725,7 @@ THE SOFTWARE.
       function isHiding(hive) {return hive.hideouts?.some(s=>Math.hypot(playerGroup.position.x-s.x,playerGroup.position.z-s.z)<1.85);}
       function resolveSectionMovement(hive) {
         const p=playerGroup.position;
-        for(const obstacle of hive.sectionColliders || []) {
-          let dx=p.x-obstacle.x,dz=p.z-obstacle.z,d=Math.hypot(dx,dz);
-          if(d<obstacle.r+.38){if(d<.001){dx=1;dz=0;d=1;}const r=obstacle.r+.38;p.x=obstacle.x+dx/d*r;p.z=obstacle.z+dz/d*r;}
-        }
+        for(let pass=0;pass<3;pass++){let any=false;for(const obstacle of hive.sectionColliders||[]){let dx=p.x-obstacle.x,dz=p.z-obstacle.z,d=Math.hypot(dx,dz);const r=obstacle.r+.38;if(d<r){any=true;if(d<.001){dx=1;dz=0;d=1;}p.x=obstacle.x+dx/d*r;p.z=obstacle.z+dz/d*r;}}if(!any)break;}
         const surface=expeditionHeight(hive,p.x,p.z);
         if(pState.onGround)p.y=surface;
         else if(p.y<=surface&&pState.velocityY<=0){p.y=surface;pState.onGround=true;pState.velocityY=0;}
