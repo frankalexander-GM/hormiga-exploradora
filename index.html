@@ -10275,14 +10275,11 @@ THE SOFTWARE.
           pState.treeExitGrace=Math.max(0,pState.treeExitGrace-dt);
           if(treeClimb){updateTreeClimb(dt);updateFollowCamera(dt);sunLight.position.set(playerGroup.position.x+35,playerGroup.position.y+55,playerGroup.position.z+28);sunLight.target.position.copy(playerGroup.position);renderGarden();return;}
           const onBridge = pState.onGround && bridgeHeight(playerGroup.position) > 0;
-          const carryingPenalty = pState.carrying ? 0.6 : 1.0;
-          const curSpeed = pState.baseSpeed * (pState.speedBoostTimer > 0 ? 1.65 : 1.0) * (onBridge ? 1.18 : 1) * carryingPenalty;
+          const curSpeed = pState.baseSpeed * (pState.speedBoostTimer > 0 ? 1.65 : 1.0) * (onBridge ? 1.18 : 1);
           const fwdInput = (input.forward ? 1 : 0) - (input.backward ? 1 : 0) + touchMove.y;
           const sideInput = (input.right ? 1 : 0) - (input.left ? 1 : 0) + touchMove.x;
           animateAntPack((fwdInput !== 0 || sideInput !== 0) && pState.onGround);
-          if (antModel) antModel.walk.timeScale = pState.speedBoostTimer > 0 ? 1.66 : (pState.carrying ? 0.6 : 1.0);
-          bodyVisual.rotation.x = pState.carrying ? -.15 : 0;
-          carryAnchor.position.y = pState.carrying ? 1.65 : 1.48;
+          if (antModel) antModel.walk.timeScale = pState.speedBoostTimer > 0 ? 1.66 : 1.0;
 
           const camFwdX = -Math.sin(camYaw), camFwdZ = -Math.cos(camYaw);
           const camRightX = Math.cos(camYaw), camRightZ = -Math.sin(camYaw);
@@ -11652,7 +11649,7 @@ THE SOFTWARE.
             plant(i%3?'grey-alder':'silver-birch',x,z,26+(i%5)*3.1,i*.71,true);
           }
           gardenTreeRecords.forEach(tree=>tree.root.visible=false);legacyGiantTreeMeshes.forEach(mesh=>mesh.visible=false);
-          createFallenLogs();initializeFruitGrove();createBerryBushes();
+          createFallenLogs();initializeFruitGrove();
           closeViewBounds=new WeakMap();container.dataset.naturalTrees='ready';
         }catch(error){container.dataset.naturalTrees='fallback';console.error('Árboles naturales:',error);}
         finally{compressed.dispose();}
@@ -12017,58 +12014,6 @@ THE SOFTWARE.
         container.dataset.fruitGrove='ready';
       }
       function updateFruitGrove(){if(fruitGrove.group)fruitGrove.group.visible=!currentHive&&Math.hypot(camera.position.x-fruitGrove.x,camera.position.z-fruitGrove.z)<closeViewRange()+8;}
-
-      const berryBushes=[];
-      function createBerryBushes(){
-        const bushMat=new THREE.MeshStandardMaterial({color:0x3d6b2e,roughness:.85});
-        const berryColors=[0xc41e3a,0x6b2fa0,0xe85d75,0x2d5aa0];
-        const bushPositions=[
-          {x:-35,z:20},{x:45,z:-30},{x:-55,z:-45},{x:60,z:50},
-          {x:-20,z:60},{x:30,z:-65},{x:-70,z:10},{x:75,z:-15},
-          {x:10,z:45},{x:-45,z:-20},{x:55,z:35},{x:-60,z:55}
-        ];
-        for(let i=0;i<bushPositions.length;i++){
-          const bp=bushPositions[i];
-          if(!dryGardenPosition(bp.x,bp.z))continue;
-          const bushGroup=new THREE.Group();
-          bushGroup.position.set(bp.x,terrainHeight(bp.x,bp.z),bp.z);
-          const bushBody=new THREE.Mesh(new THREE.SphereGeometry(1.8,10,8),bushMat);
-          bushBody.scale.set(1,.7,1);bushBody.position.y=1.1;bushBody.castShadow=true;
-          bushGroup.add(bushBody);
-          const leafCount=20;
-          for(let j=0;j<leafCount;j++){
-            const a=j*2.399,r=.8+Math.random()*.8;
-            const leaf=new THREE.Mesh(new THREE.SphereGeometry(.4+Math.random()*.3,6,5),bushMat);
-            leaf.position.set(Math.cos(a)*r,.8+Math.random()*.8,Math.sin(a)*r);
-            leaf.scale.set(1,.6,1);leaf.castShadow=true;
-            bushGroup.add(leaf);
-          }
-          const berryColor=berryColors[i%berryColors.length];
-          const berryMat=new THREE.MeshStandardMaterial({color:berryColor,roughness:.3,metalness:.1});
-          const berryCount=5+Math.floor(Math.random()*4);
-          for(let b=0;b<berryCount;b++){
-            const angle=b*1.618*2;
-            const dist=.5+Math.random()*1.2;
-            const bx=bp.x+Math.cos(angle)*dist;
-            const bz=bp.z+Math.sin(angle)*dist;
-            if(!dryGardenPosition(bx,bz))continue;
-            const berry=new THREE.Mesh(new THREE.SphereGeometry(.25,8,6),berryMat);
-            berry.position.set(bx,terrainHeight(bx,bz)+.25,bz);
-            berry.castShadow=true;
-            berry.userData={collected:false,delivered:false,isBerry:true};
-            const ring=new THREE.Mesh(new THREE.RingGeometry(.3,.42,16),new THREE.MeshBasicMaterial({color:0x62f542,side:THREE.DoubleSide,transparent:true,opacity:.5}));
-            ring.rotation.x=-Math.PI/2;ring.position.set(bx,terrainHeight(bx,bz)+.05,bz);
-            berry.userData.beaconRing=ring;
-            const beam=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,2,6),new THREE.MeshBasicMaterial({color:0x62f542,transparent:true,opacity:.2}));
-            beam.position.set(bx,terrainHeight(bx,bz)+1,bz);
-            berry.userData.beaconBeam=beam;
-            worldGroup.add(berry);worldGroup.add(ring);worldGroup.add(beam);
-            crumbsGroup.add(berry);crumbs.push(berry);
-          }
-          worldGroup.add(bushGroup);
-          berryBushes.push(bushGroup);
-        }
-      }
 
       const fallenLogs=[],fallenLogGroup=new THREE.Group();fallenLogGroup.name='Troncos caídos y cortezas rotas';
       function mergeLogGeometry(parts){
