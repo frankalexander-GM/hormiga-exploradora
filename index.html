@@ -12587,6 +12587,8 @@ THE SOFTWARE.
 
       createAntHomeEntrance();
       initializeTerrain();
+      gardenTreeRecords.forEach(r=>{r.root.position.y=terrainHeight(r.x,r.z);});
+      worldGroup.children.forEach(o=>{if(o.position.y===0&&o.position.x!==0&&o.position.z!==0){const h=terrainHeight(o.position.x,o.position.z);if(Math.abs(h)<10)o.position.y=h;}});
       redistributeExistingVegetation();
       harmonizeWoodlandVegetation();
       createForestFloorDetails();
